@@ -1,0 +1,48 @@
+21:15:37 validation seed study started. test file is not opened. 10-seed protocol is not started.
+21:15:37 XGBoost regime_smooth FD001: fit on training engines, score validation windows
+21:15:39 XGBoost FD001: matched-window RMSE 11.2874 on 3090 windows; all 30-cycle val RMSE 10.6964
+21:15:39 XGBoost regime_smooth FD002: fit on training engines, score validation windows
+21:15:45 XGBoost FD002: matched-window RMSE 14.5331 on 7747 windows; all 30-cycle val RMSE 14.2534
+21:15:45 train FD001 TCN unified dropout 0.5 seed 42 epochs 100
+21:30:53 done FD001 TCN seed 42 dropout 0.5 val RMSE 20.4169 final train MSE 0.006768
+21:30:53 train FD001 TCN unified dropout 0.5 seed 43 epochs 100
+21:34:10 done FD001 TCN seed 43 dropout 0.5 val RMSE 17.5483 final train MSE 0.006746
+21:34:10 train FD001 TCN unified dropout 0.5 seed 44 epochs 100
+21:37:28 done FD001 TCN seed 44 dropout 0.5 val RMSE 21.4689 final train MSE 0.006347
+21:37:29 train FD001 STGNN unified dropout 0.5 seed 42 epochs 100
+21:40:48 done FD001 STGNN seed 42 dropout 0.5 val RMSE 12.6295 final train MSE 0.006733
+21:40:48 train FD001 STGNN unified dropout 0.5 seed 43 epochs 100
+21:44:19 done FD001 STGNN seed 43 dropout 0.5 val RMSE 12.5083 final train MSE 0.006326
+21:44:19 train FD001 STGNN unified dropout 0.5 seed 44 epochs 100
+21:47:12 done FD001 STGNN seed 44 dropout 0.5 val RMSE 11.7747 final train MSE 0.006256
+21:47:12 train FD001 STAGNN unified dropout 0.5 seed 42 epochs 100
+22:57:32 done FD001 STAGNN seed 42 dropout 0.5 val RMSE 13.4856 final train MSE 0.006037
+22:57:32 train FD001 STAGNN unified dropout 0.5 seed 43 epochs 100
+23:01:28 done FD001 STAGNN seed 43 dropout 0.5 val RMSE 12.6955 final train MSE 0.006693
+23:01:28 train FD001 STAGNN unified dropout 0.5 seed 44 epochs 100
+23:05:50 done FD001 STAGNN seed 44 dropout 0.5 val RMSE 13.7548 final train MSE 0.006697
+23:05:50 train FD002 TCN unified dropout 0.5 seed 42 epochs 100
+23:13:51 done FD002 TCN seed 42 dropout 0.5 val RMSE 16.9590 final train MSE 0.025994
+23:13:51 train FD002 TCN unified dropout 0.5 seed 43 epochs 100
+23:21:43 done FD002 TCN seed 43 dropout 0.5 val RMSE 16.9541 final train MSE 0.027050
+23:21:43 train FD002 TCN unified dropout 0.5 seed 44 epochs 100
+23:29:48 done FD002 TCN seed 44 dropout 0.5 val RMSE 18.3319 final train MSE 0.025110
+23:29:49 train FD002 STGNN unified dropout 0.5 seed 42 epochs 100
+23:37:46 done FD002 STGNN seed 42 dropout 0.5 val RMSE 19.7329 final train MSE 0.020856
+23:37:47 train FD002 STGNN unified dropout 0.5 seed 43 epochs 100
+23:46:00 done FD002 STGNN seed 43 dropout 0.5 val RMSE 21.9758 final train MSE 0.021161
+23:46:01 train FD002 STGNN unified dropout 0.5 seed 44 epochs 100
+23:53:54 done FD002 STGNN seed 44 dropout 0.5 val RMSE 18.9953 final train MSE 0.020976
+23:53:55 train FD002 STAGNN unified dropout 0.5 seed 42 epochs 100
+00:07:05 done FD002 STAGNN seed 42 dropout 0.5 val RMSE 21.8213 final train MSE 0.019566
+00:07:06 train FD002 STAGNN unified dropout 0.5 seed 43 epochs 100
+00:19:51 done FD002 STAGNN seed 43 dropout 0.5 val RMSE 20.3200 final train MSE 0.018605
+00:19:52 train FD002 STAGNN unified dropout 0.5 seed 44 epochs 100
+00:32:32 done FD002 STAGNN seed 44 dropout 0.5 val RMSE 19.8613 final train MSE 0.021078
+00:32:33 train FD002 STAGNN* cluster dropout 0.5 seed 42 epochs 100
+00:44:59 done FD002 STAGNN* seed 42 dropout 0.5 val RMSE 15.0446 final train MSE 0.013611
+00:44:59 train FD002 STAGNN* cluster dropout 0.5 seed 43 epochs 100
+00:56:49 done FD002 STAGNN* seed 43 dropout 0.5 val RMSE 14.7601 final train MSE 0.011932
+00:56:49 train FD002 STAGNN* cluster dropout 0.5 seed 44 epochs 100
+01:08:12 done FD002 STAGNN* seed 44 dropout 0.5 val RMSE 14.4354 final train MSE 0.012983
+01:08:13 train FD001 STAGNN unified dropout 0.2 seed 42 epochs 100

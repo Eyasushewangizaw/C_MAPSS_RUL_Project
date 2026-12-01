@@ -1,0 +1,36 @@
+{
+  "run_mode": "smoke",
+  "epochs": 5,
+  "seeds": [
+    42
+  ],
+  "search": false,
+  "select_epochs": 0,
+  "subsets": [
+    "FD001"
+  ],
+  "elapsed_seconds": 1094.3825789999682,
+  "torch": "2.11.0+cpu",
+  "device": "cpu",
+  "assumptions": [
+    "The attached PDF 2405.04336v3 is THGNN (Wen et al.), not STAGNN. The code follows Huang, He, and Sick, arXiv:2401.15964.",
+    "Self-loops are added after the covariance threshold so every sensor has a neighbor and attention is defined.",
+    "Lambda is a percentile of the off-diagonal absolute covariance on the fitting engines. The paper does not give a number.",
+    "Attention head count M is chosen from {1, 4} on the validation engines. The smoke run fixes M at 1 and the 75th percentile, with no search.",
+    "A hyperparameter search, when it runs, trains for 20 epochs. The paper's 100-epoch budget is used only for the final seeds.",
+    "Each time step is a graph of sensors. Two GCN layers map the scalar reading to 64 features. Sensors are then averaged to a length-50 sequence of 64-d vectors.",
+    "Temporal attention weights the time axis. Equation 8 defines beta over n time steps, and equation 9 multiplies the sequence by those weights. The weights sum to 1, so each step is scaled by about 1/50. The later claim that beta has one entry per sensor is not used.",
+    "Each TCN stage is one causal convolution, kernel 2, dropout 0.5. Dilations are 1 and 2. There is no residual block. The receptive field is 4 cycles.",
+    "The three operating settings are min-max scaled on the fitting engines and concatenated with the spatial vector before the temporal stack.",
+    "The training loss is mean squared error. The paper does not name the loss.",
+    "The head is one linear layer on the last time step. The paper says fully connected layers and does not give their widths.",
+    "LeakyReLU in the spatial attention uses slope 0.2, the default in the GAT paper that equation 6 cites.",
+    "Validation RMSE is computed on every window of the held-out engines, with labels capped at 125. Those engines run to failure, so the last cycle has RUL 0 and is not used as the selection target.",
+    "Preprocessing (sensors, KMeans, min-max, covariance) is fit once with seed 42. The ten trials reseed only the network and the batch order.",
+    "KMeans uses 1 cluster on FD001 and FD003 and 6 clusters on FD002 and FD004.",
+    "Test engines shorter than 50 cycles are zero-padded at the front in normalized units.",
+    "Sensors with training standard deviation below 0.01 are dropped by select_sensors. The paper lists 21 sensors.",
+    "Ablations reuse the lambda percentile and head count selected for STAGNN on that subset.",
+    "Reported test metrics use the raw official RUL and, separately, that RUL clipped at 125. The paper does not say which of the two it prints."
+  ]
+}

@@ -1,0 +1,2895 @@
+
+
+===== PAGE 1 =====
+IEEE TRANSACTIONS ON NEURAL NETWORKS AND LEARNING SYSTEMS
+1
+Temporal and Heterogeneous Graph Neural Network
+for Remaining Useful Life Prediction
+Zhihao Wen, Yuan Fang, Senior Member, IEEE, Pengcheng Wei, Fayao Liu, Zhenghua Chen, Senior Member, IEEE,
+Min Wu, Senior Member, IEEE
+Abstract—Predicting Remaining Useful Life (RUL) plays a
+crucial role in the prognostics and health management of industrial
+systems that involve a variety of interrelated sensors. Given a
+constant stream of time series sensory data from such systems,
+deep learning models have risen to prominence at identifying
+complex, nonlinear temporal dependencies in these data. In
+addition to the temporal dependencies of individual sensors,
+spatial dependencies emerge as important correlations among
+these sensors, which can be naturally modelled by a temporal
+graph that describes time-varying spatial relationships. However,
+the majority of existing studies have relied on capturing discrete
+snapshots of this temporal graph, a coarse-grained approach
+that leads to loss of temporal information. Moreover, given
+the variety of heterogeneous sensors, it becomes vital that such
+inherent heterogeneity is leveraged for RUL prediction in temporal
+sensor graphs. To capture the nuances of the temporal and
+spatial relationships and heterogeneous characteristics in an
+interconnected graph of sensors, we introduce a novel model
+named Temporal and Heterogeneous Graph Neural Networks
+(THGNN). Specifically, THGNN aggregates historical data from
+neighboring nodes to accurately capture the temporal dynamics
+and spatial correlations within the stream of sensor data in a
+fine-grained manner. Moreover, the model leverages Feature-wise
+Linear Modulation (FiLM) to address the diversity of sensor
+types, significantly improving the model’s capacity to learn the
+heterogeneity in the data sources. Finally, we have validated the
+effectiveness of our approach through comprehensive experiments.
+Our empirical findings demonstrate significant advancements on
+the N-CMAPSS dataset, achieving improvements of up to 19.2%
+and 31.6% in terms of two different evaluation metrics over
+state-of-the-art methods.
+Index Terms—Remaining Useful Life Prediction, Graph Neural
+Network, Time Series Signals, Sensor Correlations
+I. INTRODUCTION
+P
+REDICTING the Remaining Useful Life (RUL) of modern
+machinery is a pivotal aspect of machine health monitoring
+[1]–[3], which is essential for reducing maintenance costs,
+preventing unexpected failures, and enhancing system reliability.
+Deep Learning (DL) techniques have emerged as the state of
+the art in the RUL prediction field [4], given their superior
+ability to extract powerful features from complex data, thereby
+Zhihao Wen and Yuan Fang are with School of Computing and Information
+Systems, Singapore Management University, Singapore, 188065. (Email:
+zhwen.2019@phdcs.smu.edu.sg, yfang@smu.edu.dg)
+Pengcheng Wei is with Information Systems Technology and Design
+Pillar, Singapore University of Technology and Design, Singapore. (Email:
+pengcheng wei@mymail.sutd.edu.sg)
+Fayao Liu, Zhenghua Chen and Min Wu are with Institute for Info-
+comm Research, A*STAR, Singapore. (Email: liu fayao@i2r.a-star.edu.sg,
+chen0832@e.ntu.edu.sg, wumin@i2r.a-star.edu.sg)
+Corresponding author: Yuan Fang.
+establishing new performance standards. These methods primar-
+ily employ temporal encoders, such as Convolutional Neural
+Networks (CNNs) [3], [5], [6] and Long Short-Term Memory
+(LSTM) networks [7]–[10], which are adept at detecting
+temporal patterns in time-series data, a critical factor in accurate
+RUL prediction. Typically, RUL prediction often relies on
+Multivariate Time-Series (MTS) data collected from various
+sensors. These sensors monitor different machine aspects,
+such as temperature, pressure, and fan speed. The sensor
+measurements reveal significant interactive dynamics that often
+arise from the spatial arrangement of the sensors. For instance,
+an increase in fan speed is frequently associated with a rise in
+temperature in the vicinity, highlighting complex interrelations
+or interdependencies between these sensor measurements. Rec-
+ognizing these interdependencies [11] is crucial for improving
+the accuracy of RUL prediction.
+Despite this, many studies have overlooked these spatial
+correlations, which has hindered the effectiveness of RUL
+prediction. A handful of recent studies have started to explore
+the importance of spatial dependencies, attempting to include
+them by using 2D-CNNs [12] or by conduction preliminary
+analysis of sensor correlations [13]. However, a gap remains in
+fully leveraging this intricate spatial information, which in turn
+limits the performance of RUL prediction models. To bridge
+this gap, some researchers have turned to constructing graphs
+to capture the full spatial relationships among the sensors [11].
+Specifically, various components within the machine, such as
+the sensors in an aircraft engine (see an example illustration
+in Figure 2 of a previous work [14]), can be conceptualized
+as nodes in a graph. The spatial relationships among them
+naturally constitute the edges within this graph. Given this
+sensor graph, they futher leverage Graph Neural Networks
+(GNNs) to effectively capture various spatial dependencies.
+Challenges and Our Approach. While we can formulate the
+spatial relationships among sensors into a graph, addressing
+the spatial dependencies for RUL prediction still presents two
+significant challenges.
+Challenge 1: Utilizing fine-grained temporal information
+in graph structures for RUL prediction. The sensor graph is
+inherently temporal, where a continuous steam of values is
+captured for each sensor over time. While gradual degradation
+in industrial systems often manifests in subtle temporal patterns,
+prior research has often segmented temporal graphs into static
+snapshots [15]–[20], a method that simplifies the modeling
+process but fails to capture the fine-grained evolving dynamics
+over time due to the inevitable loss of temporal information
+arXiv:2405.04336v3  [cs.AI]  6 Aug 2025
+
+
+===== PAGE 2 =====
+IEEE TRANSACTIONS ON NEURAL NETWORKS AND LEARNING SYSTEMS
+2
+within each snapshot, as shown in Figure 1 (a). Conversely,
+continuous-time approaches [21], [22] struggle to model
+complex interactions and how past events influence future
+occurrences throughout the graph. Drawing inspirations from
+the Hawkes process [23]–[25], which highlights how past events
+can stimulate or “excite” future occurrences, our model focuses
+on aggregating comprehensive historical information rather than
+relying on simplified historical graph snapshots. This approach
+enables the modelling of complex temporal dependencies in a
+fine-grained manner.
+Challenge 2: Addressing heterogeneity among diverse types
+of sensor for RUL prediction. Our constructed sensor graph
+is not only temporal, but also heterogeneous, encompassing
+a variety of sensor types as illustrated in Table 1. Hence, our
+sensor graph includes a diverse array of node and edge types,
+forming what is known as a heterogeneous information network
+or heterogeneous graph [26]. While heterogeneous graphs are
+widely used in various data mining tasks due to their rich
+semantic content, they have not been extensively studied in
+the temporally evolving setting. In particular, previous studies
+on RUL prediction [11] have not adequately considered the
+inherent heterogeneity of various machine components and
+sensor measurements in the context of a spatially structured
+graph. To address the heterogeneity, it is important to strike a
+balance between preserving the unique individual characteristics
+of each sensor type and modeling the global patterns of
+heterogeneous information from different sensor types. On one
+hand, fitting one model for each sensor type would overlook
+the global patterns; on the other hand, fitting a single global
+model would treat all types uniformly and miss out on the
+distinct features of each sensor type. To this end, we employ
+Feature-wise Linear Modulation (FiLM) [27], which enables
+individual adaptation to each sensor type from an underlying
+global model that aims to capture higher-level patterns across
+different types.
+Contributions. To address the above challenges, we proposed
+a novel approach called Temporal and Heterogeneous Graph
+Neural Networks (THGNN) for the problem of RUL prediction.
+THGNN employs a graph neural network backbone, aiming to
+model the spatial relations between sensors in a continuously
+timed temporal graph, as well as the diverse characteristics of
+various sensor types in a heterogeneous graph. In summary,
+this work makes the following notable contributions.
+• We identify the importance of capturing both the fine-
+grained temporal dynamics and diverse semantics of
+heterogeneous sensor types in RUL prediction.
+• We model the RUL prediction problem via a continuous
+temporal and heterogeneous graph, proposing a novel
+model called THGNN. On the temporal side, to enable his-
+torical events to excite future events, THGNN aggregates
+historical information from neighboring sensor nodes,
+thereby capturing continuous temporal dynamics and
+spatial correlations in one model. On the heterogeneous
+side, we adapt to individual sensor types from a common
+model, allowing for a balance between the individual
+characteristics of each sensor type and the global patterns
+across different types.
+……
+……
+𝐗[1]
+𝐗[2]
+𝐗[𝐿]
+One data sample 𝐗 with length 𝐿 
+……
+One data sample 𝐗 with length 𝐿 
+Compress
+(a)
+(b)
+Fig. 1: Illustration of one MTS data sample X across L
+timestamps. Previous snapshot-based methods [11], [28] typi-
+cally compress MTS data from a time window into a single
+“flat” graph (or several graphs but at a coarser granularity
+than every step), often leading to the loss of critical fine-
+grained temporal details, as shown in (a). In contrast, our
+method constructs a graph at each time step and performs
+fine-grained temporal aggregation, accounting for historical
+dependencies across every time step. This ensures that our
+model fully leverages all available temporal information without
+compressing or discarding details.
+• We conduct extensive experiments on the C-MAPSS and
+N-CMAPSS benchmarks to demonstrate the effectiveness
+of our approach on the real-world engine data. Notably, on
+the newer N-CMAPSS dataset, which presumably mirrors
+real-world scenarios more closely, our method THGNN
+has achieved a 19.2% improvement in RMSE and a 31.6%
+boost in Score over state-of-the-art baselines, highlighting
+the practical relevance and effectiveness of our proposed
+solution.
+II. RELATED WORK
+In this section, we present an overview of the literature for
+RUL prediction in two broad categories: conventional deep
+learning-based approaches and graph-based approaches.
+A. Conventional Deep Models for RUL Prediction
+Deep learning (DL) models, established for their robust
+feature-learning capabilities, have emerged as a promising
+direction for RUL prediction. The adoption of convolutional
+neural networks (CNNs), initially spurred by their success
+in computer vision, has been extended to address industrial
+problems like fault diagnosis [30], [31] and surface defect
+recognition [4]. For RUL prediction, early efforts have focused
+on 1D-CNN applications [5], [6]. Meanwhile, recurrent neural
+networks have also played a crucial role in advancing RUL
+
+
+===== PAGE 3 =====
+IEEE TRANSACTIONS ON NEURAL NETWORKS AND LEARNING SYSTEMS
+3
+Table 1: Heterogeneity of the sensors. An engine involves
+heterogeneous types of sensor, including those that measure
+wind speed, temperature, and other parameters [14], [29]. Not
+only do these sensors exhibit significant differences in the
+numerical values of their measurements, but the magnitude and
+frequency of changes in their measurements also vary widely.
+“Type id” is a unique identifier we have assigned to each type
+of sensor. In addition, different sensors have different temporal
+behaviors.
+Sensor
+Description
+Unit
+Type id
+T24
+Total temperature at LPC outlet
+◦R
+1
+T30
+Total temperature at HPC outlet
+◦R
+1
+T50
+Total temperature at LPT outlet
+◦R
+1
+P30
+Total pressure at HPC outlet
+psia
+2
+Ps30
+Static pressure at HPC outlet
+psia
+2
+Nf
+Physical fan speed
+rpm
+3
+Nc
+Physical core speed
+rpm
+3
+Phi
+Ratio of fuel flow to Ps30
+pps/psi
+4
+NRf
+Corrected fan speed
+rpm
+5
+NRc
+Corrected core speed
+rpm
+5
+BPR
+Bypass ratio
+–
+6
+htBleed
+Bleed enthalpy
+–
+6
+W31
+HPT coolant bleed
+lbm/s
+7
+W32
+LPT coolant bleed
+lbm/s
+7
+prediction. Numerous studies have explored the long-short term
+memory (LSTM) and its variants, with notable contributions
+like the bi-directional LSTM model [8] in identifying patterns in
+time-series data, surpassing other machine learning approaches.
+Later on, Chen et al. [9] has integrated LSTM with attention
+mechanisms to highlight key features and time steps, while Xu
+et al. [10] has integrated knowledge distillation with LSTM,
+yielding robust predictions.
+Recently, Transformer-based models [32], known for their
+powerful pairwise attention mechanism, have gained traction,
+inspiring extensive research to leverage their temporal de-
+pendency modeling in time-series forecasting tasks [33]–[35].
+These novel approaches have significantly propelled the field
+of RUL prediction forward.
+However, existing research with a predominant focus on
+temporal dependencies has overlooked the importance of spatial
+dependencies, i.e., sensor correlations, which are crucial for
+the comprehensive modeling of MTS data. Recent studies [12],
+[13], [36], [37] have recognized this gap, attempting to capture
+spatial dependencies by integrating sensor correlations into
+RUL prediction models. Approaches employing 2D-CNN [12]
+or 3D-CNN [36], [37] have been attempted, but these CNNs do
+not inherently discern sensor correlations, resulting in a gap in
+modeling these correlations fully and effectively. Other methods
+include using sensor correlations as a pre-processing step [13],
+yet this overlooks their potential in feature learning for RUL
+prediction. Thus, there is a pressing need for methodologies
+that fully capture spatial dependencies in end-to-end learning
+to enhance the accuracy of RUL prediction.
+B. Predicting RUL with Graph Neural Networks
+Graph neural networks (GNNs) have been designed to model
+correlations between entities [38]–[41], which has catalyzed
+research in RUL prediction to capture sensor correlations.
+For instance, Wei et al. [42] have employed GNNs on
+graphs constructed from various timestamps to improve RUL
+prediction. Zhang et al. [43] have proposed an adaptive spatio-
+temporal GNN specifically tailored for RUL prediction, while
+Li et al. [44] have developed a hierarchical attention-based
+GNN that efficiently synthesizes signals from multiple sensors.
+These GNN-based approaches have consistently outperformed
+conventional deep learning-based methods that do not account
+for sensor correlations. Although spatiotemporal GNN methods
+[45] like Graph WaveNet [46] , AGCRN [47], GNNs for
+human pose prediction [48] and traffic prediction [49], and
+heterogeneous GNNs [50], [51], have been proposed, they have
+not been applied to MTS RUL prediction.
+However, one critical limitation of many GNN-based meth-
+ods for RUL prediction is their segmentation of temporal
+graphs into discrete, static snapshots [11], [28], [42]–[44].
+This simplification leads to the loss of fine-grained temporal
+dynamics, which are critical for accurately capturing the degra-
+dation patterns in machinery. Another significant drawback
+is that they overlook the heterogeneity [26] of the various
+sensors. In a modern system, there often exist a wide variety
+of sensors, which measure different physical quantities and
+exhibit significant variations in their values and trends.
+III. PRELIMINARIES
+In this section, we formalize the problem statement, sensor
+heterogeneity, and present an introduction on graph neural
+networks as the backbone architecture.
+A. Problem definition
+Consider a Multivariate Time-Series (MTS) dataset, which
+is composed of K labeled samples {Xi, yi}K
+i=1. Each MTS
+sample Xi ∈RL×N is derived from N sensors across L
+timestamps, as illustrated in Figure 1. The label of each sample,
+yi ∈R, is a numerical value representing the remaining useful
+life of the machine at the point of capturing the sample Xi.
+The aim is to develop a GNN-based regression model to
+predict the RUL of each sample, focusing on capturing the
+spatial dependencies of the sensors, as well as the dynamic
+and heterogeneous nature of the MTS data. To simplify the
+notation, we omit the subscript i when there is no ambiguity,
+thus denoting each sample as X. And as shown in Figure 1
+(b), X[L] refers to the temporal features of sensors at the L-th
+time step, used for L-th graph construction.
+B. Sensor heterogeneity
+We define sensor heterogeneity as the presence of diverse
+sensor types and their distinct temporal behaviors within a mul-
+tivariate time-series system. Formally, let S = {s1, s2, . . . , sN}
+denote the set of N sensors, where each sensor si is associated
+with:
+• a semantic type identifier ti ∈T (e.g., pressure, tempera-
+ture, speed), and
+• a temporal signal xi = {x1
+i , x2
+i , . . . , xL
+i } over L time
+steps, where each xt
+i ∈R denotes the scalar reading of
+sensor si at time t.
+
+
+===== PAGE 4 =====
+IEEE TRANSACTIONS ON NEURAL NETWORKS AND LEARNING SYSTEMS
+4
+GRU
+𝜃!
+𝜃!
+𝛼",$
+𝛽",$
++
+General node mapping function
+Scaling
+Shifting
+FiLM
+…
+𝑓(;𝜃%)
+𝑡= 𝑇−𝐿+ 1
+𝑆𝑖𝑚
+𝐙"
+$
+𝐙-
+$
+𝑒",-
+$
+𝑨.
+𝑨/
+…
+𝑨0
+Historical 
+neighbors
+aggregation 𝑡= 𝑇
+Pooling
+Transform 
+Predicted 
+RUL 2𝑦
+𝜃%
+𝜃%
+(",$)
+𝐇"
+$
+𝐇-
+$
+𝐇"
+$
+…
+(a)
+(b1)
+(c)
+(b2)
+𝑡= 𝑇−𝐿+ 2
+𝑡= 𝑇
+𝑡= 𝑇−𝐿+ 1
+𝑡= 𝑇−𝐿+ 2
+𝑡= 𝑇
+𝑓"
+$(;𝜃%
+(",$))
+𝑓-
+$(;𝜃%
+(-,$))
+Fig. 2: Overall framework of THGNN. (a) We input a sample into a GRU, yielding L embedding matrices {Ht | t} for each
+time step t. (b1) For a given time step t, we construct edges by calculating the similarity between each pair of sensors, where
+(b2) describes the details of the FiLM layer in (b1). Consequently, we obtain a temporal graph across the L time steps. (c) We
+perform message passing on the temporal graph at each time step, feeding in the corresponding embedding matrix Ht at step t,
+and obtain L latent embedding matrices across the time steps. The L embedding matrices are further aggregated and processed
+to obtain the final representation at the target time step T. Lastly, we predict the RUL at t = T based on the final representation.
+We formalize sensor heterogeneity as a joint distribution:
+H = P(ti, xi),
+i = 1, . . . , N,
+(1)
+which captures both the semantic (type-level) and dynamic
+(time-dependent) variability among sensors.
+This definition serves as the basis for the heterogeneity-
+aware representations and interactions introduced in subsequent
+sections.
+C. Graph neural networks
+Our methodology is based on graph neural networks (GNNs),
+which possess an inductive capacity to handle new samples
+(graphs) assuming a shared feature space across existing and
+new nodes. Hence, they are well suited for MTS data, given
+common multivariate dimensions across different samples and
+timestamps. Next, we provide a concise overview of GNNs in
+the following.
+Contemporary GNNs predominantly follow a message-
+passing framework. In this framework, each node in a graph
+receives, aggregates and update messages (i.e., features) from
+its adjacent nodes, enabling a process of messages passing
+along the graph structures. The message-passing layer can
+be stacked multiple times to broaden the receptive field of
+each node. More specifically, at each layer, the process can be
+mathematically represented as below.
+hl+1
+v
+= M
+ hl
+v,
+
+hl
+u | ∀u ∈Nv
+	
+; Wl
+,
+(2)
+where hl
+v denotes the l-th layer’s message (which is a dl-
+dimensional embedding vector) for node v, Nv represents the
+set of neighboring nodes of v, Wl is a learnable weight matrix
+that transforms the node embeddings from the l-th layer, and
+M(·) is a function that aggregates the messages. The initial
+message for node v at the input layer is essentially the node’s
+original features, denoted as h1
+v ≡xv.
+IV. PROPOSED APPROACH
+In this section, we introduce our approach called Temporal
+and Heterogeneous Graph Neural Networks (THGNN). The
+overall structure of THGNN is shown in Fig. 2, given MTS
+data as input, we employ a more granular approach to graph
+construction while also taking into account the heterogeneity
+of sensors.
+A. Sensor Temporal Representation
+As depicted in Fig 2(a), our input consists of MTS data.
+Conventionally, recurrent neural networks (RNNs) are used
+directly to exploit temporal data sequentially for end-to-end
+prediction. However, this approach has a significant limitation:
+It fails to capture and utilize the structural information in the
+lateral graph that exists between the multivariate dimensions.
+Thus, our methodology focuses on leveraging the strengths of
+RNNs in processing temporal information to obtain an initial
+representation of the MTS data.
+Formally, we have a sample X ∈RL×N, which originates
+from N sensors on L timestamps. We then feed X into a GRU
+[52], a straightforward yet effective recurrent neural network
+architecture, which outputs L temporal representation matrices,
+as follows.
+HT −L+1, HT −L+2, . . . , HT = GRU(X; θr),
+(3)
+where Ht ∈RN×d is the representation for time step t ∈
+{T −L + 1, T −L + 2, . . . , T}, N represents the number of
+sensors, d is the hidden dimension, and θr is the parameter
+set of the GRU. We choose GRU instead of the popular self-
+attention layer, because GRU is effective and robust, particularly
+on datasets with limited training samples.
+B. Constructing a Temporal Heterogeneous Sensor Graph
+In this subsection, we aim to construct a graph to capture
+the correlations between heterogeneous sensor signals within
+and across time steps.
+Heterogeneous Sensor Graph. In a complex system, sensors
+exhibit spatial relationships due to the intricate arrangement
+of the sensors in the system. Hence, within each time step,
+the readings from different sensors are often correlated given
+their spatial relationships. While some prior works in spatio-
+temporal GNNs have used physical sensor locations to define
+graph links, this approach often proves suboptimal for RUL
+prediction [28]. Sensors that are spatially adjacent may differ
+significantly in behavior, while those that are spatially distant
+may exhibit strong correlations. Therefore, like many GNN-
+based RUL prediction methods [11], we opted to use cosine
+similarity to construct the graph, ensuring that it reflects the
+true functional relationships between sensors. Regarding the
+
+
+===== PAGE 5 =====
+IEEE TRANSACTIONS ON NEURAL NETWORKS AND LEARNING SYSTEMS
+5
+use of fully connected graphs, while such graphs can be
+inefficient in scenarios with many nodes, our task involves
+relatively small graphs due to the modest number of sensors
+in typical industrial systems. Consequently, the computational
+overhead is negligible, and standard resources can handle the
+fully connected graph efficiently. This approach also ensures
+that no potentially relevant sensor relationships are omitted.
+Specifically, the cosine similarity between the representations
+of the two sensor nodes at time t, Ht
+i and Ht
+j is:
+At(i, j) = ⟨Ht
+i, Ht
+j⟩,
+(4)
+where At(i, j) ∈[0, 1] denotes the edge weight between i and
+j, and ⟨·⟩denotes the normalized cosine similarity.
+However, this method overlooks the heterogeneity of sensors
+in a modern machine. In a complex system, various sensors
+often belong to multiple types, measuring heterogeneous
+physical quantities (e.g., fan speed, temperature, or pres-
+sure), as illustrated in Table 1. On one hand, the heterogeneity
+adds to the complexity of the local correlations among sensors.
+Not only do these sensors differ significantly in their numerical
+readings, but their fluctuations in the readings also exhibit
+distinct patterns. In other words, the representations between
+different types of sensors show considerable differences, and
+directly computing their similarities without considering these
+disparities is problematic. On the other hand, the heterogeneity
+also provide additional insights for comprehensively capturing
+the spatial dependencies among sensors.
+While previous works have utilized graph structures for
+machine RUL prediction [42]–[44], none of them has accounted
+for the heterogeneity of sensors. Simultaneously, although there
+are numerous studies on heterogeneous graphs [26], they have
+not been applied to the task of RUL prediction on MTS data. To
+encapsulate the heterogeneity of sensors into RUL prediction,
+we first discern the edges in the sensor graph. A classical
+approach involves the use of meta-paths [53], which serve
+as high-level abstractions for defining semantic relationships
+between nodes in a heterogeneous graph. However, meta-paths
+are often predefined based on domain knowledge, which has
+not been studied in sensor graphs.
+Instead, we could establish a learnable mapping function
+fϕ(·) for each node (sensor) type ϕ [54], which maps the
+representations of different types of nodes to the same space:
+At(i, j) = ⟨fϕ(i)(Ht
+i), fϕ(j)(Ht
+j)⟩,
+(5)
+where ϕ(i) is the type ID of sensor i. However, this approach
+requires learning one set of parameters for each sensor type,
+which would cause a substantial increase in the number of
+parameters for a large number of types. Furthermore, this
+approach only captures coarse-grained differences between
+types, failing to account for the fine-grained differences within
+each type. For instance, despite two sensors both measuring
+temperature, deployment in different physical environment can
+still cause significant differences in their readings. Extending
+this observation, even the same sensor could exhibit significant
+variations across time steps. Hence, in the following, we
+propose a universal mapping function that can be adapted
+to different nodes and time steps.
+Universal Adaptation across Nodes and Time. To develop a
+universal mapping function that is both parameter-efficient and
+capable of adapting to heterogeneous nodes and different time
+steps, we introduce a temporal sensor-conditioned mapping
+approach.
+Consider a global mapping function f(·; θf) to map node
+embeddings into a unified space. We adopt a multi-layer
+perceptron (MLP) with a two-layer bottleneck structure [55]
+for the implementation of the global function f(·). To adapt
+the global function to different nodes and time steps, we
+transform the global parameters θf into sensor and time-specific
+parameters θ(i,t)
+f
+, for any sensor i and time t. That is, we
+derive a local mapping function for each sensor i and time t,
+f t
+i (·; θ(i,t)
+f
+), where the local parameters θ(i,t)
+f
+are generated by
+a secondary function τ(·), as follows.
+θ(i,t)
+f
+= τ(θf, Ht
+i; θτ),
+(6)
+which is parameterized by θτ. Importantly, its input is con-
+ditioned on both the global parameters θf, and the latent
+representation Ht
+i for sensor i at time t, thereby adapting
+the global parameters to this specific sensor and time.
+This approach can be viewed as a form of hypernetwork
+[56], where a secondary neural network (τ) generates the local
+parameters for the primary network (f). The advantage of our
+temporal sensor-conditioned approach is threefold. First, it is
+parameter-efficient as only the global parameters, θf, and the
+parameters of the secondary network, θτ, are learnable. Second,
+the global parameters can capture the common patterns across
+the sensors and time. Third, the secondary network enables
+quick adaptation to each sensor and time step, thereby capturing
+their unique characteristics.
+Materialization of τ. We employ Feature-wise Linear Modula-
+tion (FiLM) [25], [27], [57], which utilize affine transformations
+including scaling and shifting on the global parameters θf, the
+parameters of the global mapping function f(·), conditioned on
+the temporal node representation Ht
+i, as shown in Figure 2(b2).
+Compared with gating [58], FiLM is more flexible in adjusting
+the parameters and can be conditioned on arbitrary input, as
+shown below.
+θ(i,t)
+f
+= τ(θf, Ht
+i; θτ) = (α(i,t) + 1) ⊙θf + β(i,t),
+(7)
+where ⊙stands for element-wise multiplication, α(i,t) and
+β(i,t) perform element-wise scaling and shifting, respectively,
+and 1 is a vector of ones to ensure that the scaling factors are
+centered around one. Note that θf contains all the weights and
+biases of f(·), and we flatten it into a df-dimensional vector.
+Hence, α(i,t) and β(i,t) are df-dimensional vectors, too.
+Specifically, we employ fully connected layers to generate
+the scaling vectors α(i,t) and shifting vectors β(i,t), conditioned
+on the temporal node representation Ht
+i, as follows.
+α(i,t) = σ(Ht
+iWα + bα),
+(8)
+β(i,t) = σ(Ht
+iWβ + bβ),
+(9)
+where Wα, Wβ ∈Rd×df and bα, bβ ∈Rdf are learnable
+weight matrices and bias vectors of the fully connected layers.
+In summary, the learnable transformation model τ is pa-
+rameterized by θτ = {Wα, bα, Wβ, bβ}, i.e., the collection
+
+
+===== PAGE 6 =====
+IEEE TRANSACTIONS ON NEURAL NETWORKS AND LEARNING SYSTEMS
+6
+of parameters of the fully connected layers that generate the
+scaling and shifting vectors. Furthermore, τ is also a function
+of the temporal node condition Ht
+i, for α(i,t) and β(i,t) are
+functions of the temporal node condition.
+Temporal Heterogeneous Sensor Graph Construction. The
+FilM layer materializes the local mapping functions f t
+i (·; θ(i,t)
+f
+)
+for sensor i and time t. Given Ht
+i and Ht
+j as input to the
+FiLM, as shown in Figure 2(b1), we can map different nodes
+at different time steps into a unified space, and obtain the
+following transformed representation Zt
+i ∈Rd:
+Zt
+i = f t
+i (Ht
+i; θ(i,t)
+f
+).
+(10)
+Next, we define the edge weight between sensor i and node j
+at time t by calculating the cosine similarity of Zt
+i and Zt
+j:
+At(i, j) = ⟨Zt
+i, Zt
+j⟩.
+(11)
+C. Temporal Message Passing
+The temporal heterogeneous sensor graph, as shown in
+Figure 2(c), consists of a series of L graph structures across
+the time steps {T −L + 1, T −L + 2, . . . , T}. Hence, the full
+graph is characterized by the adjacency matrices at each time
+step, as follows.
+[A1, A2, · · · , AL],
+(12)
+where A1 corresponds to t = T −L + 1 and AL corresponds
+to t = T.
+At each time step, we employ a straightforward message-
+passing GNN layer to transform and aggregate information from
+neighbors. This process results in L representation matrices
+that incorporate historical neighbor information, {Ms | s =
+1, . . . , L}, such that
+Ms = AsHT −L+sWnei,
+(13)
+where Ms ∈RN×d, and Wnei ∈Rd×d represents a learnable
+matrix shared among all time steps. {Ms | s = 1, . . . , L} will
+undergo further temporal aggregation to leverage historical
+information.
+Temporal Aggregation of Historical Neighbors. Inspired by
+the concept of the Hawkes process [59], we aim to aggregate
+all historical neighbor information gathered across the past
+L time steps, i.e., {Ms | s = 1, . . . , L}, in a time-decaying
+manner. Intuitively, the excitement of events decreases with
+their temporal distance from the present; events closer in time
+can excite current events to a greater extent. Specifically, the
+aggregate influence from historical neighbors is given by
+Hnei = PL
+s=1 asMs,
+(14)
+where
+as =
+exp(−µ(L−s))
+PL
+j=1 exp(−µ(L−j)),
+(15)
+in which µ ∈R is a learnable scalar.
+The final representation at the target time T further incor-
+porates HT , the self-information of each node at time T, as
+follows.
+Hself = HT Wself,
+(16)
+Hall = σ(σ(Hnei + Hself)Wall),
+(17)
+where Hself ∈RN×d, σ represents the LeakyReLU activation
+function, Wall ∈Rd×d is a learnable weight matrix, and Hall ∈
+RN×d is the final representation matrix.
+Overall Prediction and Objective. To recap, our objective is
+to predict the RUL of a system at the target time T, given a
+sample spanning t = T −L + 1, . . . , T. In other words, we
+aim to forecast a property of the system at a sample level. As
+a sample is represented by a temporal heterogeneous sensor
+graph, it is necessary to pool the final representation matrix to
+acquire a graph-level embedding, as follows.
+h = POOL(Hall),
+(18)
+where h ∈Rd represents the graph-level embedding, and
+POOL(·) refers to a pooling operation which is implemented
+as a simple mean pooling in our experiments.
+To predict the system’s RUL, which is a scalar value
+representing the remaining useful life in some given unit, we
+further transform this graph-level embedding to produce a
+predictive value, ˆy, for the RUL:
+ˆy = σ(h⊤Wout),
+(19)
+where ˆy ∈R is our final prediction for the RUL at time T,
+and Wout ∈Rd×1 is a learnable vector.
+Subsequently, we jointly optimize all parameters Θ =
+(θr, θf, θτ, Wnei, Wself, Wall, Wout), which include those of
+the GRU θr, the global mapping function θf, the FiLM
+adaptation layer θτ, the various weights in the temporal
+message-passing module, namely, Wnei, Wself, Wall, and the
+final prediction weights for the output layer Wout. More
+specifically, Θ is optimized w.r.t. the following squared error:
+arg min
+Θ
+PK
+i=1(ˆyi −yi)2,
+(20)
+where and ˆyi is the predicted RUL value of the i-th sample in
+the training set, and yi is the corresponding ground truth.
+D. Theoretical Insight on Heterogeneity-aware Temporal Ag-
+gregation
+Theorem 1 (Heterogeneity-aware Temporal Aggregation). Let
+Zs = fs(Hs) ∈RN×d denote the FiLM-adapted sensor
+embeddings at time s, where fs(·) is conditioned on both
+temporal features and sensor type. Let As(i, j) = ⟨Zs
+i, Zs
+j⟩be
+the similarity-induced adjacency matrix. Then the aggregated
+temporal neighbor representation:
+Hnei =
+L
+X
+s=1
+asAsHsWnei
+(21)
+is jointly conditioned on the temporal decay weights as and
+the sensor heterogeneity via As, and cannot be decomposed
+into separable time-only or type-only aggregation components.
+Proof. The weight as encodes temporal influence as a scalar
+function of time difference L −s, while As is computed
+from the pairwise similarity of FiLM-modulated embeddings,
+i.e., As = Sim(fs(Hs)), where fs(·) incorporates sensor-type-
+aware modulation. Thus, each summand asAsHs integrates
+both temporal distance and heterogeneous semantic structure.
+Since As varies across sensor types and as across time, no
+
+
+===== PAGE 7 =====
+IEEE TRANSACTIONS ON NEURAL NETWORKS AND LEARNING SYSTEMS
+7
+factorization exists such that Hnei is expressed as g(as)·h(Hs)
+without loss of generality.
+Remark 1. The temporal aggregation in THGNN emphasizes
+not only temporally proximate messages but also semantically
+coherent sensor relationships modulated by heterogeneous
+types. This heterogeneity-aware temporal encoding enhances
+the expressivity of the model in real-world RUL prediction
+scenarios.
+V. EXPERIMENTS
+In this section, we conduct comprehensive evaluation on
+two benchmark datasets for RUL, and demonstrate the superior
+performance of our proposed approach THGNN through a
+comparative analysis with state-of-the-art baselines, a model
+ablation study, a hyperparameter sensitivity analysis, and a
+model complexity analysis.
+A. Datasets
+We experiment with two datasets, namely, C-MAPSS and
+N-CMAPSS, which track the life cycle of aircraft engines.
+C-MAPSS. This dataset details the degradation of aircraft
+engines, monitored through 21 sensors measuring various
+parameters like temperature, pressure, and fan speed. Following
+earlier studies [9], [10], we exclude sensors with indices
+1, 5, 6, 10, 16, 18, and 19 due to their constant values.
+C-MAPSS encompasses four subsets, each under different
+operating conditions and fault modes. The training and testing
+splits of each subset are summarized in Table 2.
+N-CMAPSS. This dataset captures the complete life cycle,
+including climb, cruise, and descent phases of turbofan engines,
+offering a more comprehensive suite of data than C-MAPSS
+that involves only standard cruise conditions. N-CMAPSS
+enhances the degradation modeling fidelity, reflecting more
+complex real-world factors. We use the DS02 subset from
+N-CMAPSS, comprising data from 20 channels across nine
+units. For our training, we include six units (units 2, 5, 10,
+16, 18, and 20), while the testing sets comprised units 11,
+14, and 15, as specified by Chao et al. [14]. The predictive
+performance is separately tested on each of the three testing
+units, and then evaluated on the aggregated testing set (denoted
+as WT) comprising all three units, as shown in Table 3.
+For both datasets, we follow previous work [9], [11], [16],
+[60]–[64] for sample extraction, labeling and normalization.
+Note that, given the large sample count in N-CMAPSS post-
+processing, we subsample the dataset with five subsets of
+training and testing splits, and conduct experiments on each
+subset [11]. The mean performance over these five subsets
+are reported. Conversely, since C-MAPSS has fewer samples,
+we directly utilize the preprocessed datasets for repeated
+experiments, averaging the performance across five runs.
+B. Experimental Settings
+The C-MAPSS and N-CMAPSS datasets were preprocessed
+identically to the referenced work [11], using the same train-
+test splits and normalization methods. In the training phase,
+Table 2: Summary statistics of C-MAPSS.
+FD001
+FD002
+FD003
+FD004
+# Training samples
+13785
+30736
+15536
+33263
+# Testing samples
+100
+259
+100
+248
+# Sensors
+14
+14
+14
+14
+Table 3: Summary statistics of N-CMAPSS.
+Unit 11
+Unit 14
+Unit 15
+WT
+# Training samples
+52608
+52608
+52608
+52608
+# Testing samples
+6630
+1563
+4330
+12523
+# Sensors
+20
+20
+20
+20
+we utilize a batch size of 50, and apply the Adam optimizer
+with learning rates of 0.0005 for the C-MAPSS dataset and
+0.0001 for the N-CMAPSS dataset. The number of layers is
+set to one in both the recurrent unit GRU and message-passing
+GNN. We set the training epochs to 50 for both datasets,
+incorporating an early stopping mechanism with a patience
+level of 10. Additionally, we need to deal with two critical
+hyperparameters, namely, the hidden neurons of the MLP used
+by the global mapping function f(·) and the time window
+size L, through a detailed sensitivity analysis to choose their
+optimal values.
+Our approach THGNN has been implemented using PyTorch
+1.9, and all experiments have been conducted on a NVIDIA
+GeForce RTX 3090 GPU. For evaluation, we employ two
+metrics, including Root Mean Square Error (RMSE) and the
+Score function [10], as follows.
+RMSE =
+q
+1
+K
+PK
+i=1(ˆyi −yi)2,
+(22)
+Scorei =
+(
+exp(−ˆyi−yi
+13 ) −1,
+if ˆyi < yi
+exp( ˆyi−yi
+10 ) −1,
+else
+,
+Score = PK
+i=1 Scorei,
+(23)
+C. Comparative Analysis
+In this section, we present a quantitative comparison against
+state-of-the-art baselines, followed by a visual comparison to
+the ground truth.
+Quantitative Comparison. our method is benchmarked against
+state-of-the-art models in RUL prediction. Previous studies [5],
+[9], [65] have highlighted the advantages of deep learning-based
+models over traditional shallow learning approaches. Hence,
+our focus is on deep learning models, which include both
+conventional temporal encoder-based techniques and graph-
+based approaches.
+From conventional deep learning methods, we consider
+Hybrid [9], BSLTM [66], TCMN [61], KDnet [10], SRCB [13],
+2D-CNN [12], and 3D-CNN [37], with SRCB, 2D-CNN, and
+3D-CNN integrating sensor correlations into their frameworks.
+Additionally, transformer-based methods like Transformer [67],
+Informer [35], Autoformer [34], and Crossformer [68] are also
+compared. The combination of Informer and RevIN [69], a
+simple yet effective normalization-and-denormalization method
+for timeseries, is also considered. We also benchmark against
+graph-based methods, including as DAG [70], STGCN [28],
+
+
+===== PAGE 8 =====
+IEEE TRANSACTIONS ON NEURAL NETWORKS AND LEARNING SYSTEMS
+8
+HAGCN [44], MAGCN [71], LOGO [11], and TKGIN [72].
+Finally, we have also devised a baseline model, named THAN,
+which incorporates temporal message passing with a widely
+used heterogeneous graph neural network called HAN [54].
+Except THAN, the results of the baselines in Tables 4 and 5
+are reproduced from a prior study [11], since we adopt the
+exact same data preprocessing steps.
+The results on the C-MAPSS and N-CMAPSS datasets are
+reported in Table 4 and 5, respectively. Notably, the C-MAPSS
+dataset is characterized by limited scope and data coverage,
+smaller dataset size, and simpler degradation patterns. Despite
+these limitations, THGNN achieves competitive performance in
+terms of RMSE and Score, coming close to the best-performing
+baseline.
+Meanwhile, on the N-CMAPSS dataset, THGNN consistently
+achieves the best performance across the three testing units
+as well as their aggregation WT on both metrics. Unlike C-
+MAPSS, N-CMAPSS incorporates more complexities that
+better mimic real-world engine conditions, as noted by Chao
+et al. [14], thereby presenting a more challenging dataset for
+analysis. In particular, it captures more comprehensive phases
+including climb, cruise, and descent phases, whereas C-MAPSS
+involves only the cruise phase. This complexity is further
+manifested through more intricate temporal and heterogeneous
+patterns with a greater variety of sensor types. Across the three
+subsets, our method THGNN shows a significant enhancement,
+improving the predictive performance by 5.7%–19.2% in RMSE
+and 19.8%–31.6% in Score, compared to the best baseline
+method in each case. The superior RUL predictions of our
+model on the more complex N-CMAPSS engine data imply
+the robustness of THGNN in potential practical deployment
+settings.
+It is also worth noting that, among the baselines, graph-based
+methods tend to perform better due to the capture of impor-
+tant spatial dependencies across sensors. Transformer-based
+approaches such as Informer and Crossformer trail closely
+behind due to their ability to capture long-range dependencies
+by the Transfomer architecture, while conventional temporal
+encoding approaches tend to produce less favorable results.
+We notice that some baselines, like LOGO, achieve better
+results than THGNN on certain datasets, often corresponding
+to simpler scenarios where its coarse-grained approach is
+sufficient. However, THGNN consistently outperforms LOGO
+on more complex datasets, such as N-CMAPSS, where its
+specialized components effectively handle sensor heterogeneity
+and nuanced temporal dependencies.
+Visual Comparison. Following prior works [11], [28], we
+visualize the predicted RUL of our THGNN and the ground-
+truth RUL on both C-MAPSS and N-CMAPSS datasets, plotted
+in Figures 3 and 4, respectively. The visual comparison focuses
+solely on the gap between the proposed method’s predictions
+and the ground truth, rather than the gap with other baselines.
+This is because the primary goal of these visualizations is
+to illustrate how closely the proposed method aligns with
+the ground truth. The comparative performance of our method
+against baseline methods is already quantitatively demonstrated
+in the main experimental results, where metrics like RMSE
+and Score provide a clear and objective comparison. Given the
+large number of samples in the N-CMAPSS testing sets, we
+selectively visualize 150 random samples from each testing set
+for clarity. The visual comparisons across all subsets of the
+two datasets reveal a close alignment between the predicted
+RUL values and the actual RUL values. This consistency
+across diverse testing scenarios underscores the robustness
+and accuracy of our method THGNN in predicting RUL,
+demonstrating its practical applicability and effectiveness in
+real-world settings.
+D. Ablation Study
+In the ablation study, we aim to assess the effectiveness of
+the proposed components within our model THGNN. These
+components include (1) aggregating historical information prior
+to the target time T; (2) incorporating sensor heterogeneity in
+graph construction; (3) universal sensor and time adaptation by
+FiLM; (4) employing a two-layer bottleneck-shaped MLP for
+the global mapping function; (5) Hawkes Process; (6) GRU.
+The variants are designed to incrementally incorporate more
+components, showcasing the impact of each on the overall
+performance, as follows.
+• No Temporal Aggregation & Heterogeneity: Utilizing only
+the temporal representation matrix at the target time T for
+constructing the graph and subsequent message passing.
+It does not aggregate historical information prior to time
+T and disregards the heterogeneity of different sensor
+types when constructing edges. Essentially, THGNN-T-
+H functions as a basic message-passing GNN, lacking
+temporal and heterogeneous modeling.
+• No Heterogeneity: Building upon No Temporal Aggrega-
+tion & Heterogeneity, it incorporates historical information
+by aggregating the L−1 time steps before the target time
+T as well. This addition enables the model to leverage
+temporal patterns, providing a richer context for graph
+construction and message passing.
+• No FiLM: Further improving over No Heterogeneity,
+it considers the heterogeneity of node types during
+edge construction. Unlike No Heterogeneity, No FiLM
+introduces individual mapping functions for each node
+type as indicated in Eq. (5). That means it does not employ
+the FiLM layer to achieve universal adaptation across
+nodes and time steps, which limits its ability to modulate
+node representations dynamically based on fine-grained
+node and temporal contexts.
+• No MLP as mapping function: It employs the FiLM layer
+to tackle the issue of node heterogeneity, further enhancing
+No FiLM. However, it implements the global mapping
+function based on a lightweight fully connected layer.
+Although it marginally reduces the parameters and model
+complexity, its learning capacity is also limited.
+• No Hawkes: Everything else is the same as THGNN, but
+instead of using Hawkes Process, this variant considers
+all previous time steps equally, regardless of their
+temporal distance.
+• THGNN: This is our full model, which substitutes the
+fully connected layer in No MLP as mapping function
+with a two-layer MLP as the global mapping function.
+
+
+===== PAGE 9 =====
+IEEE TRANSACTIONS ON NEURAL NETWORKS AND LEARNING SYSTEMS
+9
+Table 4: Performance comparison to baseline methods on C-MAPSS (bold: best; underline: runner-up).
+Models
+FD001
+FD002
+FD003
+FD004
+Average
+RMSE
+Rank Score Rank
+RMSE
+Rank
+Score
+Rank
+RMSE
+Rank Score Rank
+RMSE
+Rank
+Score
+Rank RMSE Rank Score Rank
+Hybrid
+13.37
+10
+404
+19
+14.64
+14
+1093
+16
+13.91
+18
+467
+18
+14.82
+10
+1038
+8
+14.19
+13
+751
+14
+BLSTM
+13.48
+11
+335
+14
+14.24
+9
+917
+11
+12.62
+8
+307
+10
+14.90
+11
+1037
+7
+13.81
+8
+649
+9
+TCMN
+13.76
+16
+287
+9
+14.33
+10
+878
+7
+13.25
+15
+370
+15
+15.15
+13
+981
+5
+14.12
+12
+629
+6
+KDnet
+13.54
+12
+378
+17
+14.04
+7
+912
+10
+13.01
+13
+347
+14
+15.53
+14
+1206
+14
+14.03
+11
+711
+13
+SRCB
+13.36
+8
+301
+10
+14.03
+6
+911
+9
+12.34
+5
+322
+11
+15.13
+12
+1076
+11
+13.72
+7
+653
+10
+2D-CNN
+15.04
+19
+367
+16
+15.85
+17
+1290
+17
+13.79
+17
+333
+12
+18.31
+17
+2520
+18
+15.75
+18
+1128
+18
+3D-CNN
+14.90
+18
+374
+18
+15.64
+16
+976
+13
+13.21
+14
+297
+9
+16.75
+15
+2185
+16
+15.13
+16
+958
+17
+Transformer
+12.90
+5
+316
+13
+19.18
+19
+4101
+20
+13.27
+16
+340
+13
+22.18
+19
+4965
+19
+16.88
+19
+2431
+19
+Informer
+13.65
+13
+285
+7
+14.58
+13
+1040
+15
+12.99
+11
+260
+5
+14.66
+7
+1071
+10
+13.97
+10
+664
+11
+Informer+RevIN
+12.97
+6
+271
+5
+13.85
+4
+988
+14
+12.34
+4
+247
+1
+13.93
+2
+1017
+6
+13.27
+3
+631
+7
+Autoformer
+28.14
+20
+1938
+20
+22.00
+20
+2260
+19
+32.20
+20
+2499
+20
+38.45
+20
+12100
+20
+30.20
+20
+4699
+20
+Crossformer
+12.11
+1
+216
+1
+14.16
+8
+837
+5
+12.32
+3
+260
+5
+14.81
+9
+956
+3
+13.35
+4
+567
+3
+DAG
+12.56
+4
+249
+4
+16.58
+18
+1490
+18
+12.79
+9
+589
+19
+19.36
+18
+2200
+17
+15.32
+17
+1132
+16
+STGCN
+14.55
+17
+402
+17
+14.58
+12
+943
+12
+13.06
+12
+394
+16
+14.60
+5
+1065
+9
+14.20
+14
+701
+12
+HAGCN
+13.36
+8
+283
+8
+14.73
+15
+844
+6
+12.06
+1
+271
+8
+14.55
+4
+971
+4
+13.68
+6
+592
+4
+MAGCN
+13.73
+15
+311
+12
+14.38
+11
+897
+8
+12.94
+10
+258
+2
+14.75
+12
+1079
+12
+13.95
+9
+636
+8
+LOGO
+12.13
+2
+226
+2
+13.54
+1
+832
+4
+12.18
+2
+261
+7
+14.29
+3
+944
+2
+13.04
+1
+566
+2
+TKGIN
+12.69
+5
+269
+6
+13.99
+5
+802
+2
+12.46
+6
+257
+3
+13.82
+1
+922
+1
+13.24
+2
+563
+1
+THAN
+13.69
+14
+317
+15
+13.71
+2
+801
+1
+14.18
+19
+402
+17
+17.02
+16
+1674
+15
+14.65
+15
+799
+15
+THGNN (Ours) 13.15±0.53
+7
+285±40
+7
+13.84±0.65
+3
+806±105
+3
+12.61±0.42
+7
+255±35
+2
+14.65±0.73
+6
+1166±201
+13
+13.56
+5
+628
+5
+Table 5: Performance comparison to baseline methods on N-CMAPSS (bold: best; underline: runner-up).
+WT is the integration of the three sub-datasets (Unit 11, Unit 14, and Unit 15).
+Models
+Unit 11
+Unit 14
+Unit 15
+WT (overall)
+RMSE
+Rank
+Score
+Rank
+RMSE
+Rank
+Score
+Rank
+RMSE
+Rank
+Score
+Rank
+RMSE
+Rank
+Score
+Rank
+Hybrid
+7.86
+13
+18531
+16
+8.11
+14
+3241
+16
+5.79
+14
+4456
+13
+8.06
+15
+37028
+18
+BLSTM
+8.76
+16
+22805
+18
+8.51
+15
+2833
+14
+5.41
+12
+3901
+11
+8.26
+16
+32421
+16
+TCMN
+6.03
+5
+8442
+6
+7.35
+10
+2346
+11
+5.32
+10
+3515
+9
+6.65
+8
+15407
+4
+KDnet
+8.48
+15
+9463
+11
+7.93
+13
+1930
+4
+5.76
+13
+3977
+12
+8.34
+17
+16461
+6
+SRCB
+6.64
+11
+8613
+8
+7.34
+9
+2118
+9
+4.93
+5
+3207
+5
+6.70
+10
+20361
+14
+2D-CNN
+6.38
+9
+8531
+7
+7.20
+7
+2051
+8
+5.20
+8
+3468
+7
+6.99
+13
+17100
+12
+3D-CNN
+6.21
+7
+8963
+9
+7.12
+6
+1976
+6
+5.25
+9
+3363
+6
+6.76
+11
+16887
+8
+Transformer
+5.86
+3
+7725
+4
+7.69
+12
+2397
+12
+5.34
+11
+3391
+6
+6.54
+7
+17075
+11
+Informer
+6.28
+8
+8019
+5
+7.67
+11
+2437
+13
+5.03
+6
+3195
+4
+6.24
+5
+16066
+5
+Informer+RevIN
+5.97
+4
+7618
+3
+7.29
+8
+2315
+10
+4.78
+3
+3035
+3
+5.93
+2
+15263
+3
+Autoformer
+10.73
+19
+23987
+19
+13.72
+20
+9533
+19
+11.29
+20
+15383
+18
+11.48
+20
+50322
+20
+Crossformer
+6.89
+12
+11816
+13
+8.58
+16
+2855
+15
+7.39
+17
+5733
+14
+6.87
+12
+16704
+7
+DAG
+9.00
+18
+21282
+17
+9.37
+17
+4211
+17
+7.30
+16
+7970
+15
+8.82
+18
+36780
+17
+STGCN
+8.96
+17
+32080
+20
+11.96
+19
+17665
+20
+8.39
+19
+20169
+19
+9.31
+19
+37710
+19
+HAGCN
+6.39
+10
+9956
+12
+7.03
+5
+2009
+7
+7.48
+18
+9376
+17
+6.67
+9
+17918
+13
+MAGCN
+8.33
+14
+13835
+15
+10.52
+18
+4566
+18
+5.11
+7
+3623
+10
+7.37
+14
+20821
+15
+LOGO
+5.73
+2
+7509
+2
+6.72
+4
+1940
+5
+4.54
+2
+3017
+2
+6.07
+3
+15127
+2
+TKGIN
+6.07
+6
+9458
+10
+6.68
+3
+1909
+3
+7.11
+15
+8907
+16
+6.34
+6
+17022
+9
+THAN
+11.60
+20
+13272
+14
+6.29
+2
+1691
+2
+4.84
+4
+3477
+8
+6.21
+4
+17059
+10
+THGNN (Ours)
+4.63±0.37
+1
+5138±750
+1
+5.64±0.49
+1
+1356±157
+1
+4.06±0.26
+1
+2402±351
+1
+5.59±0.38
+1
+11183±1570
+1
+0
+20
+40
+60
+80
+100
+0.0
+0.5
+1.0
+RUL
+Predicted RUL
+Real RUL
+(a) FD001
+0
+50
+100
+150
+200
+250
+0.25
+0.50
+0.75
+1.00
+(b) FD002
+0
+20
+40
+60
+80
+100
+0.25
+0.50
+0.75
+1.00
+RUL
+(c) FD003
+0
+50
+100
+150
+200
+250
+0.25
+0.50
+0.75
+1.00
+(d) FD004
+Fig. 3: Visual comparison of predicted and actual RUL values across the four subsets of C-MAPSS.
+
+
+===== PAGE 10 =====
+IEEE TRANSACTIONS ON NEURAL NETWORKS AND LEARNING SYSTEMS
+10
+0
+20
+40
+60
+80
+100
+120
+140
+0.0
+0.2
+0.4
+0.6
+0.8
+RUL
+Predicted RUL
+Real RUL
+(a) Unit 11
+0
+20
+40
+60
+80
+100
+120
+140
+0.0
+0.2
+0.4
+0.6
+0.8
+(b) Unit 14
+0
+20
+40
+60
+80
+100
+120
+140
+0.0
+0.2
+0.4
+0.6
+RUL
+(c) Unit 15
+0
+20
+40
+60
+80
+100
+120
+140
+0.0
+0.2
+0.4
+0.6
+(d) WT
+Fig. 4: Visual comparison of predicted and actual RUL values across the four subsets of N-CMAPSS.
+Table 6: Ablation analysis on C-MAPSS.
+Variants
+FD001
+FD002
+FD003
+FD004
+Average
+RMSE
+Score
+RMSE
+Score
+RMSE
+Score
+RMSE
+Score
+RMSE
+Score
+No Temporal Aggregation & Heterogeneity
+13.69
+301
+14.78
+925
+12.80
+253
+17.37
+1570
+14.66
+762
+No Heterogeneity
+12.93
+272
+14.46
+832
+15.93
+991
+17.05
+1551
+15.09
+912
+No FiLM
+13.69
+317
+13.71
+801
+14.18
+402
+17.02
+1674
+14.65
+799
+No MLP as Mapping Function
+13.41
+304
+13.81
+850
+12.80
+300
+14.69
+1237
+13.68
+673
+No Hawkes
+13.78
+324
+13.98
+887
+12.98
+376
+15.39
+1283
+14.03
+718
+THGNN
+13.15
+285
+13.84
+806
+12.61
+255
+14.65
+1166
+13.56
+628
+Snapshot (patch size = 50)
+14.53
+374
+14.87
+931
+13.12
+483
+16.68
+1436
+14.80
+806
+Snapshot (patch size = 25)
+13.87
+383
+14.59
+917
+13.15
+464
+15.79
+1338
+14.35
+776
+Snapshot (patch size = 5)
+13.05
+287
+14.08
+823
+12.97
+375
+14.68
+1206
+13.71
+673
+GRU Replaced by Attention
+13.99
+314
+14.01
+819
+13.34
+289
+14.77
+1228
+14.03
+663
+• Snapshot: Everything else is the same as THGNN,
+but instead of aggregating the historical neighbourhood
+information of L time steps, this variant compresses
+the information of L time steps into a snapshot by
+mean pooling. Only one adjacency matrix is involved in
+predicting the RUL at time T. Here the patch size equals
+L, the time steps to be compressed.
+• GRU Replaced by Attention: Everything else is the same
+as THGNN, but we do not use GRU as the temporal layer,
+as shown in Figure 2 (a). Instead, we use self-attention
+mechanism to be the temporal layer.
+We report the results of the ablation analysis on the C-
+MAPSS and N-CMAPSS datasets in Tables 6 and 7, respec-
+tively. In general, we observe a gradual improvement in the
+overall performance of the variants on both datasets as we
+progress from the No Temporal Aggregation & Heterogeneity
+variant to the full THGNN. One notable exception occurs with
+No FiLM, which often produces results inferior to No Hetero-
+geneity. A potential reason is that No FiLM introduces one
+distinct mapping function for each type of sensor, significantly
+increasing the number of learnable parameters and becoming
+prone to overfitting. This demonstrates that handling node
+heterogeneity in a na¨ıve way may hurt the performance. Overall,
+across the entire C-MAPSS dataset, the average performance
+of THGNN is superior to all ablated variants. And on the
+more comprehensive WT subset, which integrates all units,
+THGNN outperforms all ablated variants, demonstrating its
+robustness and ability to handle diverse temporal and heteroge-
+neous patterns effectively. The ablation analysis validates the
+contribution of each proposed components.
+E. Hyperparameter Sensitivity Analysis
+Hidden Neurons in Global Mapping. In our model, we
+employ a two-layer bottleneck-shaped MLP for the global
+mapping function f(·). As the global mapping function is a
+key design of our approach, the choice of the hidden dimension
+in this MLP is crucial. To investigate the impact of the hidden
+neurons, we conduct a series of experiments in Figure 5. We
+observe that simply increasing the hidden dimension is not the
+most effective strategy on the smaller C-MAPSS dataset, as it
+may lead to overfitting. Instead, a smaller dimension size, such
+as 4, proves to be sufficient. Conversely, for the larger and
+more complex N-CMAPSS dataset, it is beneficial to increase
+the hidden dimension to a moderate size like 32 to enhance
+the model capacity.
+
+
+===== PAGE 11 =====
+IEEE TRANSACTIONS ON NEURAL NETWORKS AND LEARNING SYSTEMS
+11
+Table 7: Ablation analysis on N-CMAPSS.
+Variants
+Unit 11
+Unit 14
+Unit 15
+WT (overall)
+RMSE
+Score
+RMSE
+Score
+RMSE
+Score
+RMSE
+Score
+No Temporal Aggregation & Heterogeneity
+6.97
+9457
+7.06
+2159
+5.25
+3654
+7.04
+16391
+No Heterogeneity
+6.47
+10266
+5.73
+1520
+4.21
+2601
+6.20
+15134
+No FiLM
+11.60
+13272
+6.29
+1691
+4.84
+3477
+6.21
+17059
+No MLP as Mapping Function
+4.72
+5215
+5.69
+1393
+3.91
+2382
+6.90
+20683
+No Hawkes
+6.34
+8461
+6.21
+1638
+5.04
+2897
+6.09
+14932
+THGNN
+4.63
+5138
+5.64
+1356
+4.06
+2402
+5.59
+11183
+Snapshot (patch size = 50)
+6.78
+9783
+6.59
+1784
+5.27
+3053
+6.25
+16275
+Snapshot (patch size = 25)
+6.39
+8863
+6.34
+1678
+5.22
+2901
+6.12
+15389
+Snapshot (patch size = 5)
+6.13
+7758
+5.56
+1399
+4.63
+2670
+5.89
+13940
+GRU Replaced by Attention
+5.45
+5837
+5.78
+1492
+4.58
+2739
+5.83
+13689
+2
+4
+8
+16
+32
+12
+13
+14
+15
+16
+RMSE
+FD001
+FD002
+FD003
+FD004
+(a) RMSE, C-MAPSS
+2
+4
+8
+16
+32
+200
+400
+600
+800
+1000
+1200
+Score
+FD001
+FD002
+FD003
+FD004
+(b) Score, C-MAPSS
+2
+4
+8
+16
+32
+4
+5
+6
+7
+8
+RMSE
+Unit 11
+Unit 14
+Unit 15
+WT
+(c) RMSE, N-CMAPSS
+2
+4
+8
+16
+32
+0
+5000
+10000
+15000
+20000
+25000
+Score
+Unit 11
+Unit 14
+Unit 15
+WT
+(d) Score, N-CMAPSS
+Fig. 5: Hidden dimension of global mapping MLP.
+Time Window Size. Our model aggregates information from
+historical neighbors, and thus the length of history, i.e., the size
+of the time window L, becomes an important consideration.
+To evaluate the effect of L on the predictive performance,
+we conduct experiments that vary the value of L between 10
+and 90. As depicted in Figure 6, we observe that increasing
+the size of the time window L naturally enlarges the pool of
+historical neighbors, leading to more accurate predictions as
+anticipated on C-MAPSS (similar trends can also be observed
+on N-CMAPSS). However, a larger time window size requires
+more memory and computational time. Thus, a balance must
+be struck between model performance and computational
+efficiency. It is noted that beyond a certain point around L = 50,
+the improvement in model performance becomes marginal.
+Therefore, L = 50 represents a balanced choice that considers
+both effectiveness and efficiency.
+F. Model Complexity Analysis
+The complexity of a model is a key factor in real-world
+deployments. Furthermore, when comparing different models,
+it is also important to understand if the increased performance
+is simply a result of increased model complexity instead of a
+better model design. The overall time complexity of THGNN
+is derived by analyzing its key operations, including graph
+10
+30
+50
+70
+90
+12
+14
+16
+18
+20
+RMSE
+FD001
+FD002
+FD003
+FD004
+(a) Impact on RMSE
+10
+30
+50
+70
+90
+500
+1000
+1500
+2000
+2500
+Score
+FD001
+FD002
+FD003
+FD004
+(b) Impact on Score
+Fig. 6: Impact of Time window size L on C-MAPSS.
+construction, message passing, temporal modeling (via GRU),
+FiLM layer transformations, and temporal aggregation. The
+dominant terms result in: O(T · N 2 · d + T · N · d2). Here, T
+represents the number of time steps, N the number of sensors,
+and d the embedding dimension. Similarly, for the overall space
+complexity, the storage requirements for adjacency matrices,
+node embeddings, and hidden states result in an overall space
+complexity of: O(T ·N 2 +T ·N ·d). What’s more, we examine
+the complexity of our approach THGNN in comparison to
+several competitive baselines on the C-MAPSS dataset. We
+utilize standard metrics including Floating-point Operations Per
+Second (FLOPs), the total number of learnable parameters, and
+inference time per testing sample to gauge model complexities.
+The detailed comparison is presented in Table 8. In terms
+of FLOPs, THGNN is slightly more expensive than the
+most lightweight models (e.g., BLSTM and LOGO). This
+increased demand arises from our integration of RNN and
+GNN architectures. Despite this, the difference in FLOPs
+can be deemed marginal given the superior performance of
+THGNN, especially on the more realistic N-CMAPSS dataset
+as shown in Table 5. Despite of its superior performance,
+our THGNN entails the least number of learnable parameters,
+and thus carries a low risk of overfitting. The parameter
+efficiency is due to our design that includes the bottleneck MLP
+structure and the FiLM layer. And THGNN achieves the second-
+fastest inference speed among all methods, highlighting its
+efficiency despite incorporating fine-grained temporal modeling
+and heterogeneous graph structures.
+G. Analysis of Capacity to Respond to Heterogeneity
+To assess the robustness of THGNN under varying levels of
+heterogeneity, we selected three groups of test data from the
+
+
+===== PAGE 12 =====
+IEEE TRANSACTIONS ON NEURAL NETWORKS AND LEARNING SYSTEMS
+12
+Table 8: Comparison of model complexity between THGNN
+and the baselines (bold: best; underline: runner-up).
+Models
+FLOPs
+# Parameters
+Inference/ms
+Hybrid
+1,087,500
+32,207
+129
+BLSTM
+880,338
+36,613
+101
+TCMN
+3,982,694
+193,271
+126
+KDnet
+2,423,360
+114,753
+68
+SRCB
+5,177,824
+492,335
+139
+2D-CNN
+1,863,296
+56,001
+113
+3D-CNN
+154,160,562
+106,309
+458
+Transformer
+2,556,400
+33,207
+142
+Informer
+4,861,920
+187,073
+130
+Informer+RevIN
+4,894,020
+187,715
+133
+Autoformer
+1,442,586
+39,524
+141
+Crossformer
+34,746,894
+1,194,907
+128
+DAG
+1,131,802
+69,448
+135
+STGCN
+1,121,822
+47,981
+171
+HAGCN
+9,759,976
+30,340
+213
+MAGCN
+2,213,406
+32,464
+131
+LOGO
+1,078,876
+32,009
+123
+TKGIN
+11,836,416
+446,464
+374
+THAN
+3,724,161
+20,644
+130
+THGNN
+1,496,513
+10,458
+79
+Low
+Normal
+High
+Degree of heterogeneity
+4
+6
+8
+10
+12
+RMSE
+LOGO
+THGNN
+Fig. 7: Analysis of capacity to respond to heterogeneity
+N-CMAPSS test set, characterized by low, medium, and high
+levels of heterogeneity. We adjusted the connections between
+sensors to simulate different levels of heterogeneity: eliminating
+edges between sensors with different node types results in low
+heterogeneity, keeping the original edge structure represents
+normal heterogeneity, and removing edges between sensors
+with the same node type creates high heterogeneity. As shown
+in Figure 7, THGNN demonstrates strong performance across
+all scenarios, compared with LOGO, one competitive baseline.
+THGNN performs particularly well in low-heterogeneity condi-
+tions due to its ability to exploit stronger correlations between
+neighboring sensors. Even in high-heterogeneity conditions, the
+flexibility of the FiLM-based adaptation layer allows THGNN
+to maintain competitive performance, with only a gradual
+increase in RMSE. LOGO, by contrast, lacks components to
+account for heterogeneity, resulting in a significant degradation
+in performance as heterogeneity increases. We also observed an
+interesting phenomenon: under the low-heterogeneity condition,
+both models perform slightly worse compared to the normal-
+heterogeneity condition. This is likely because eliminating
+edges between sensors of different node types reduces the
+overall number of edges, which in turn limits the flow of
+information.
+VI. CONCLUSION
+In this work, we introduced a novel Temporal and Heteroge-
+neous Graph Neural Network (THGNN) for the prediction of
+RUL in system health monitoring. THGNN has the following
+strengths: (1) The fine-grained temporal modeling captures
+subtle temporal dynamics, leading to significant performance
+improvements; (2) The heterogeneous graph construction,
+combined with the FiLM-based adaptation layer, allows our
+model to handle diverse sensor types effectively; (3) Despite
+its advanced modeling capabilities, the method requires less
+parameters and achieves competitive inference speed, making
+it practical for real-time applications. We conducted extensive
+experiments on both the C-MAPSS and N-CMAPSS datasets
+to evaluate the effectiveness of our method. Most notably, we
+achieved significant improvements over the best prior method
+on the N-CMAPSS dataset, ranging 5.7%–19.2% in RMSE
+and 19.8%–31.6% in Score. For future directions, the fully
+connected graphs used in this study could be optimized to
+improve scalability for larger-scale applications. One promising
+avenue is the use of threshold-based edge sparsification, which
+could enhance both efficiency and alignment with conventional
+GNN methodologies. In the specific context of machine RUL
+prediction, the sensor set is typically fixed, with new sensors
+rarely introduced under normal operating conditions. Thus,
+inductive scenarios are generally less relevant for this task.
+Nevertheless, in cases such as sensor replacements or system
+upgrades, the inductive capability of THGNN presents a
+valuable opportunity for further exploration.
+ACKNOWLEDGMENTS
+This research is supported by the Agency for Science, Tech-
+nology and Research (A*STAR) under its AME Programmatic
+Funds (Grant No. A20H6b0151), and the Ministry of Education,
+Singapore, under its Academic Research Fund Tier 2 (Proposal
+ID: T2EP20122-0041). Any opinions, findings and conclusions
+or recommendations expressed in this material are those of
+the author(s) and do not reflect the views of A*STAR or the
+Ministry of Education, Singapore.
+REFERENCES
+[1] L. Ren, Y. Liu, D. Huang, K. Huang, and C. Yang, “Mctan: A novel
+multichannel temporal attention-based network for industrial health
+indicator prediction,” IEEE TNNLS, 2022.
+[2] Y. Gao, Y. Wen, and J. Wu, “A neural network-based joint prognostic
+model for data fusion and remaining useful life prediction,” IEEE TNNLS,
+vol. 32, no. 1, pp. 117–127, 2020.
+[3] X. Li, W. Zhang, H. Ma, Z. Luo, and X. Li, “Degradation alignment
+in remaining useful life prediction using deep cycle-consistent learning,”
+IEEE TNNLS, vol. 33, no. 10, pp. 5480–5491, 2021.
+[4] Y. Wang, Y. Zhao, and S. Addepalli, “Remaining useful life prediction
+using deep learning approaches: A review,” Procedia manufacturing,
+vol. 49, pp. 81–88, 2020.
+[5] G. Sateesh Babu, P. Zhao, and X.-L. Li, “Deep convolutional neural
+network based regression approach for estimation of remaining useful
+life,” in DASFAA.
+Springer, 2016, pp. 214–228.
+[6] L. Wen, Y. Dong, and L. Gao, “A new ensemble residual convolutional
+neural network for remaining useful life estimation,” Math. Biosci. Eng,
+vol. 16, no. 2, pp. 862–880, 2019.
+[7] S. Fu, S. Zhong, L. Lin, and M. Zhao, “A novel time-series memory
+auto-encoder with sequentially updated reconstructions for remaining
+useful life prediction,” IEEE TNNLS, vol. 33, no. 12, pp. 7114–7125,
+2021.
+
+
+===== PAGE 13 =====
+IEEE TRANSACTIONS ON NEURAL NETWORKS AND LEARNING SYSTEMS
+13
+[8] J. Zhang, P. Wang, R. Yan, and R. X. Gao, “Long short-term memory for
+machine remaining life prediction,” Journal of manufacturing systems,
+vol. 48, pp. 78–86, 2018.
+[9] Z. Chen, M. Wu, R. Zhao, F. Guretno, R. Yan, and X. Li, “Machine
+remaining useful life prediction via an attention-based deep learning
+approach,” IEEE TIE, vol. 68, no. 3, pp. 2521–2531, 2020.
+[10] Q. Xu, Z. Chen, K. Wu, C. Wang, M. Wu, and X. Li, “Kdnet-rul: A
+knowledge distillation framework to compress deep neural networks for
+machine remaining useful life prediction,” IEEE TIE, vol. 69, no. 2, pp.
+2022–2032, 2021.
+[11] Y. Wang, M. Wu, R. Jin, X. Li, L. Xie, and Z. Chen, “Local–global
+correlation fusion-based graph neural network for remaining useful life
+prediction,” IEEE TNNLS, 2023.
+[12] C. Zhao, X. Huang, Y. Li, and M. Yousaf Iqbal, “A double-channel hybrid
+deep neural network based on cnn and bilstm for remaining useful life
+prediction,” Sensors, vol. 20, no. 24, p. 7109, 2020.
+[13] C. W. Hong, K. Lee, M.-S. Ko, J.-K. Kim, K. Oh, and K. Hur,
+“Multivariate time series forecasting for remaining useful life of turbofan
+engine using deep-stacked neural network and correlation analysis,” in
+BigComp.
+IEEE, 2020, pp. 63–70.
+[14] M. Arias Chao, C. Kulkarni, K. Goebel, and O. Fink, “Aircraft engine
+run-to-failure dataset under real flight conditions for prognostics and
+diagnostics,” Data, vol. 6, no. 1, p. 5, 2021.
+[15] L. Du, Y. Wang, G. Song, Z. Lu, and J. Wang, “Dynamic network em-
+bedding: An extended approach for skip-gram based network embedding.”
+in IJCAI, vol. 2018, 2018, pp. 2086–2092.
+[16] T. Li, J. Zhang, S. Y. Philip, Y. Zhang, and Y. Yan, “Deep dynamic
+network embedding for link prediction,” IEEE Access, vol. 6, pp. 29 219–
+29 230, 2018.
+[17] P. Goyal, N. Kamra, X. He, and Y. Liu, “Dyngem: Deep embedding
+method for dynamic graphs,” arXiv preprint arXiv:1805.11273, 2018.
+[18] L. Zhou, Y. Yang, X. Ren, F. Wu, and Y. Zhuang, “Dynamic network
+embedding by modeling triadic closure process,” in AAAI, vol. 32, no. 1,
+2018.
+[19] A. Sankar, Y. Wu, L. Gou, W. Zhang, and H. Yang, “Dysat: Deep neural
+representation learning on dynamic graphs via self-attention networks,”
+in Proceedings of the 13th international conference on web search and
+data mining, 2020, pp. 519–527.
+[20] A. Pareja, G. Domeniconi, J. Chen, T. Ma, T. Suzumura, H. Kanezashi,
+T. Kaler, T. Schardl, and C. Leiserson, “Evolvegcn: Evolving graph
+convolutional networks for dynamic graphs,” in AAAI, vol. 34, no. 04,
+2020, pp. 5363–5370.
+[21] G. H. Nguyen, J. B. Lee, R. A. Rossi, N. K. Ahmed, E. Koh, and
+S. Kim, “Continuous-time dynamic network embeddings,” in Companion
+proceedings of the the web conference 2018, 2018, pp. 969–976.
+[22] D. Xu, C. Ruan, E. Korpeoglu, S. Kumar, and K. Achan, “Inductive repre-
+sentation learning on temporal graphs,” arXiv preprint arXiv:2002.07962,
+2020.
+[23] A. G. Hawkes, “Spectra of some self-exciting and mutually exciting
+point processes,” Biometrika, vol. 58, no. 1, pp. 83–90, 1971.
+[24] H. Mei and J. M. Eisner, “The neural hawkes process: A neurally self-
+modulating multivariate point process,” NeurIPS, vol. 30, 2017.
+[25] Z. Wen and Y. Fang, “Trend: Temporal event and node dynamics for graph
+representation learning,” in Proceedings of the ACM Web Conference
+2022, 2022, pp. 1159–1169.
+[26] X. Wang, D. Bo, C. Shi, S. Fan, Y. Ye, and S. Y. Philip, “A survey on
+heterogeneous graph embedding: methods, techniques, applications and
+sources,” IEEE Transactions on Big Data, vol. 9, no. 2, pp. 415–436,
+2022.
+[27] E. Perez, F. Strub, H. De Vries, V. Dumoulin, and A. Courville, “Film:
+Visual reasoning with a general conditioning layer,” in AAAI, vol. 32,
+no. 1, 2018.
+[28] M. Wang, Y. Li, Y. Zhang, and L. Jia, “Spatio-temporal graph convo-
+lutional neural network for remaining useful life estimation of aircraft
+engines,” Aerospace Systems, vol. 4, pp. 29–36, 2021.
+[29] D. K. Frederick, J. A. DeCastro, and J. S. Litt, “User’s guide for the
+commercial modular aero-propulsion system simulation (C-MAPSS),”
+Technical Memorandum E-16205, 2007.
+[30] W. Song, W. Shen, L. Gao, and X. Li, “An early fault detection method
+of rotating machines based on unsupervised sequence segmentation
+convolutional neural network,” IEEE TIM, vol. 71, pp. 1–12, 2021.
+[31] L. Wen, X. Li, and L. Gao, “A new reinforcement learning based learning
+rate scheduler for convolutional neural network in fault classification,”
+IEEE TIE, vol. 68, no. 12, pp. 12 890–12 900, 2020.
+[32] A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez,
+Ł. Kaiser, and I. Polosukhin, “Attention is all you need,” NeurIPS, vol. 30,
+2017.
+[33] G. Zerveas, S. Jayaraman, D. Patel, A. Bhamidipaty, and C. Eickhoff, “A
+transformer-based framework for multivariate time series representation
+learning,” in KDD, 2021, pp. 2114–2124.
+[34] H. Wu, J. Xu, J. Wang, and M. Long, “Autoformer: Decomposition
+transformers with auto-correlation for long-term series forecasting,”
+NeurIPS, vol. 34, pp. 22 419–22 430, 2021.
+[35] H. Zhou, S. Zhang, J. Peng, S. Zhang, J. Li, H. Xiong, and W. Zhang,
+“Informer: Beyond efficient transformer for long sequence time-series
+forecasting,” in AAAI, vol. 35, no. 12, 2021, pp. 11 106–11 115.
+[36] Y. Jiang, T. Xia, D. Wang, X. Fang, and L. Xi, “Adversarial regressive
+domain adaptation approach for infrared thermography-based unsuper-
+vised remaining useful life prediction,” IEEE Transactions on Industrial
+Informatics, vol. 18, no. 10, pp. 7219–7229, 2022.
+[37] X. Wang, T. Wang, A. Ming, Q. Han, F. Chu, W. Zhang, and A. Li, “Deep
+spatiotemporal convolutional-neural-network-based remaining useful life
+estimation of bearings,” Chinese Journal of Mechanical Engineering,
+vol. 34, no. 1, pp. 1–15, 2021.
+[38] T. N. Kipf and M. Welling, “Semi-supervised classification with graph
+convolutional networks,” arXiv preprint arXiv:1609.02907, 2016.
+[39] L. Zhao, Y. Song, C. Zhang, Y. Liu, P. Wang, T. Lin, M. Deng, and H. Li,
+“T-gcn: A temporal graph convolutional network for traffic prediction,”
+IEEE TITS, vol. 21, no. 9, pp. 3848–3858, 2019.
+[40] Z. Jia, Y. Lin, J. Wang, X. Ning, Y. He, R. Zhou, Y. Zhou, and H. L.
+Li-wei, “Multi-view spatial-temporal graph convolutional networks with
+domain generalization for sleep stage classification,” IEEE Transactions
+on Neural Systems and Rehabilitation Engineering, vol. 29, pp. 1977–
+1986, 2021.
+[41] Z. Liu, R. Feng, L. Wang, W. Han, and T. Zeng, “Dual learning-based
+graph neural network for remote sensing image super-resolution,” IEEE
+Transactions on Geoscience and Remote Sensing, vol. 60, pp. 1–14,
+2022.
+[42] Y. Wei, D. Wu, and J. Terpenny, “Bearing remaining useful life prediction
+using self-adaptive graph convolutional networks with self-attention
+mechanism,” Mechanical Systems and Signal Processing, vol. 188, p.
+110010, 2023.
+[43] Y. Zhang, Y. Li, Y. Wang, Y. Yang, and X. Wei, “Adaptive spatio-temporal
+graph information fusion for remaining useful life prediction,” IEEE
+Sensors Journal, vol. 22, no. 4, pp. 3334–3347, 2021.
+[44] T. Li, Z. Zhao, C. Sun, R. Yan, and X. Chen, “Hierarchical attention
+graph convolutional network to fuse multi-sensor signals for remaining
+useful life prediction,” Reliability Engineering & System Safety, vol. 215,
+p. 107878, 2021.
+[45] A. Cini, I. Marisca, D. Zambon, and C. Alippi, “Graph deep learning
+for time series forecasting,” ArXiv, vol. abs/2310.15978, 2023.
+[46] Z. Wu, S. Pan, G. Long, J. Jiang, and C. Zhang, “Graph wavenet for
+deep spatial-temporal graph modeling,” in IJCAI, 2019.
+[47] L. Bai, L. Yao, C. Li, X. Wang, and C. Wang, “Adaptive graph
+convolutional recurrent network for traffic forecasting,” ArXiv, 2020.
+[48] J. Fu, F. Yang, and J. Yin, “Learning constrained dynamic correlations
+in spatiotemporal graphs for motion prediction,” IEEE TNNLS, vol. 35,
+pp. 14 273–14 287, 2022.
+[49] L. Zhao, Y. Song, C. Zhang, Y. Liu, P. Wang, T. Lin, M. Deng, and H. Li,
+“T-gcn: A temporal graph convolutional network for traffic prediction,”
+IEEE TITS, vol. 21, pp. 3848–3858, 2018.
+[50] M. Jin, H. Y. Koh, Q. Wen, D. Zambon, C. Alippi, G. I. Webb, I. King, and
+S. Pan, “A survey on graph neural networks for time series: Forecasting,
+classification, imputation, and anomaly detection,” IEEE TPAMI, vol. 46,
+pp. 10 466–10 485, 2023.
+[51] S. Deng, H. Rangwala, and Y. Ning, “Dynamic knowledge graph based
+multi-event forecasting,” KDD, 2020.
+[52] K. Cho, B. van Merrienboer, C. Gulcehre, F. Bougares, H. Schwenk, and
+Y. Bengio, “Learning phrase representations using rnn encoder-decoder
+for statistical machine translation,” in EMNLP, 2014, pp. 1724–1734.
+[53] X. Fu, J. Zhang, Z. Meng, and I. King, “Magnn: Metapath aggregated
+graph neural network for heterogeneous graph embedding,” in Proceed-
+ings of The Web Conference 2020, 2020, pp. 2331–2341.
+[54] X. Wang, H. Ji, C. Shi, B. Wang, Y. Ye, P. Cui, and P. S. Yu,
+“Heterogeneous graph attention network,” in The world wide web
+conference, 2019, pp. 2022–2032.
+[55] K. Zhou, J. Yang, C. C. Loy, and Z. Liu, “Conditional prompt learning
+for vision-language models,” in CVPR, 2022, pp. 16 816–16 825.
+[56] D. Ha, A. M. Dai, and Q. V. Le, “Hypernetworks,” in ICLR, 2017.
+[57] Z. Wen, Y. Fang, and Z. Liu, “Meta-inductive node classification across
+graphs,” in SIGIR, 2021, pp. 1219–1228.
+[58] K. Xu, J. Ba, R. Kiros, K. Cho, A. Courville, R. Salakhudinov, R. Zemel,
+and Y. Bengio, “Show, attend and tell: Neural image caption generation
+
+
+===== PAGE 14 =====
+IEEE TRANSACTIONS ON NEURAL NETWORKS AND LEARNING SYSTEMS
+14
+with visual attention,” in International conference on machine learning.
+PMLR, 2015, pp. 2048–2057.
+[59] Y. Zuo, G. Liu, H. Lin, J. Guo, X. Hu, and J. Wu, “Embedding temporal
+network via neighborhood formation,” in Proceedings of the 24th ACM
+SIGKDD international conference on knowledge discovery & data mining,
+2018, pp. 2857–2866.
+[60] F. O. Heimes, “Recurrent neural networks for remaining useful life
+estimation,” in 2008 international conference on prognostics and health
+management.
+IEEE, 2008, pp. 1–6.
+[61] L. Jayasinghe, T. Samarasinghe, C. Yuenv, J. C. N. Low, and S. S.
+Ge, “Temporal convolutional memory networks for remaining useful
+life estimation of industrial machinery,” in 2019 IEEE International
+Conference on Industrial Technology (ICIT).
+IEEE, 2019, pp. 915–920.
+[62] S. Behera and R. Misra, “Generative adversarial networks based
+remaining useful life estimation for iiot,” Computers & Electrical
+Engineering, vol. 92, p. 107195, 2021.
+[63] C. Zhang, P. Lim, A. K. Qin, and K. C. Tan, “Multiobjective deep belief
+networks ensemble for remaining useful life estimation in prognostics,”
+IEEE TNNLS, vol. 28, no. 10, pp. 2306–2318, 2016.
+[64] H. Mo and G. Iacca, “Multi-objective optimization of extreme learning
+machine for remaining useful life prediction,” in International conference
+on the applications of evolutionary computation (Part of EvoStar).
+Springer, 2022, pp. 191–206.
+[65] H. Miao, B. Li, C. Sun, and J. Liu, “Joint learning of degradation
+assessment and rul prediction for aeroengines via dual-task deep lstm
+networks,” IEEE Transactions on Industrial Informatics, vol. 15, no. 9,
+pp. 5023–5032, 2019.
+[66] C.-G. Huang, H.-Z. Huang, and Y.-F. Li, “A bidirectional lstm prognostics
+method under multiple operational conditions,” IEEE TIE, vol. 66, no. 11,
+pp. 8792–8802, 2019.
+[67] Y. Mo, Q. Wu, X. Li, and B. Huang, “Remaining useful life estimation
+via transformer encoder enhanced by a gated convolutional unit,” Journal
+of Intelligent Manufacturing, vol. 32, pp. 1997–2006, 2021.
+[68] Y. Zhang and J. Yan, “Crossformer: Transformer utilizing cross-dimension
+dependency for multivariate time series forecasting,” in ICLR, 2022.
+[69] T. Kim, J. Kim, Y. Tae, C. Park, J.-H. Choi, and J. Choo, “Reversible
+instance normalization for accurate time-series forecasting against
+distribution shift,” in ICLR, 2022.
+[70] J. Li, X. Li, and D. He, “A directed acyclic graph network combined
+with cnn and lstm for remaining useful life prediction,” IEEE Access,
+vol. 7, pp. 75 464–75 475, 2019.
+[71] L. Chen, D. Chen, Z. Shang, B. Wu, C. Zheng, B. Wen, and W. Zhang,
+“Multi-scale adaptive graph neural network for multivariate time series
+forecasting,” IEEE TKDE, 2023.
+[72] Y. Zhang, W. Zhou, J. Huang, X. Jin, and G. Xiao, “Temporal knowledge
+graph informer network for remaining useful life prediction,” IEEE TIM,
+2023.
+Zhihao Wen received his Ph.D. degree in Computer Science from Singapore
+Management University in 2023. He is now a senior algorithm engineer in
+Ant Group. His research interests include graph-based machine learning and
+data mining, as well as their applications for the Web and social media.
+Yuan Fang received his Ph.D. degree in Computer Science from University of
+Illinois at Urbana Champaign in 2014. He is currently an Associate Professor
+in the School of Computing and Information Systems, Singapore Management
+University. His research focuses on graph-based machine learning and data
+mining, as well as their applications for the Web and social media.
+Pengcheng Wei received his Master degree in Computer Science from Hunan
+University in 2022. He is now a Ph.D. student in the Pillar of Information
+Systems Technology and Design, Singapore University of Technology and
+Design. His research interets include data mining, graph-based machine learning
+and system security.
+Fayao Liu received the BEng and MEng degrees from the School of Computer
+Science, National University of Defense Technology, Hunan, China, in 2008
+and 2010, respectively, and the PhD degree from the University of Adelaide,
+Australia, in 2015. Her current research interests include machine learning
+and computer vision.
+Zhenghua Chen received the B.Eng. degree in mechatronics engineering from
+University of Electronic Science and Technology of China (UESTC), Chengdu,
+China, in 2011, and Ph.D. degree in electrical and electronic engineering from
+Nanyang Technological University (NTU), Singapore, in 2017. He has been
+working at NTU as a research fellow. Currently, he is a scientist at Institute for
+Infocomm Research, Agency for Science, Technology and Research (A*STAR),
+Singapore. He has won several competitive awards, such as First Place Winner
+for CVPR 2021 UG2+ Challenge, A*STAR Career Development Award, First
+Runner-Up Award for Grand Challenge at IEEE VCIP 2020, Finalist Academic
+Paper Award at IEEE ICPHM 2020, etc. He serves as Associate Editor for
+Elsevier Neurocomputing and Guest Editor for IEEE Transactions on Emerging
+Topics in Computational Intelligence. He is currently the Vice Chair of IEEE
+Sensors Council Singapore Chapter and IEEE Senior Member. His research
+interests include smart sensing, data analytics, machine learning, transfer
+learning and related applications.
+Min Wu is a principal scientist in Machine Intellection Department, Institute
+for Infocomm Research. He received Ph.D. degree from Nanyang Technological
+University, Singapore, in 2011, and received B.S. degree in Computer Science
+from University of Science and Technology of China, 2006. His research
+interests include Graph Mining from Large-Scale Networks, Learning from
+Heterogeneous Data Sources, Ensemble Learning, and Bioinformatics.

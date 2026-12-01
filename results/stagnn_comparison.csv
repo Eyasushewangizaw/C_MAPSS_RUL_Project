@@ -1,0 +1,3 @@
+subset,model,run_mode,epochs,normalization,seeds,rmse_raw_mean,rmse_raw_std,nasa_raw_mean,nasa_raw_std,rmse_capped_mean,rmse_capped_std,nasa_capped_mean,nasa_capped_std,paper_rmse,paper_score,rmse_gap_vs_paper_raw,baseline_rmse,baseline_nasa
+FD001,STAGNN,smoke,5,unified,1,42.63193747991279,,8085.558211845476,,40.98185044599573,,6825.737825584986,,11.5,187.2,31.131937479912793,13.107921942297596,243.5109156142981
+FD001,STAGNN*,smoke,5,cluster,1,42.63193747991279,,8085.558211845476,,40.98185044599573,,6825.737825584986,,11.5,187.2,31.131937479912793,13.107921942297596,243.5109156142981

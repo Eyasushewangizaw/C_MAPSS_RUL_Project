@@ -1,0 +1,40 @@
+{
+  "epochs": 40,
+  "seed": 42,
+  "subsets": [
+    "FD002"
+  ],
+  "readout": "flatten",
+  "percentile": 75,
+  "heads": 1,
+  "target_scale": 125.0,
+  "elapsed_seconds": 3612.3042734998744,
+  "test_scored": false,
+  "full_protocol_started": false,
+  "gates": [
+    "FD001: STAGNN 13.0440, STGNN 12.4336, TCN 15.6114. STAGNN beats both on validation: False. The 10-seed test protocol was not started.",
+    "FD002: STAGNN 18.6377, STGNN 18.3935, TCN 17.9130. STAGNN beats both on validation: False. The 10-seed test protocol was not started."
+  ],
+  "assumptions": [
+    "The attached PDF 2405.04336v3 is THGNN (Wen et al.), not STAGNN. The code follows Huang, He, and Sick, arXiv:2401.15964.",
+    "Self-loops are added after the covariance threshold so every sensor has a neighbor and attention is defined.",
+    "Lambda is a percentile of the off-diagonal absolute covariance on the fitting engines. The paper does not give a number.",
+    "Attention head count M is chosen from {1, 4} on the validation engines. The FD001/FD002 fix check fixes M at 1 and the 75th percentile, with no search.",
+    "A hyperparameter search, when it runs, trains for 20 epochs and also picks the layout. The paper's 100-epoch budget is used only for the final seeds.",
+    "Two layouts exist. per_step builds a sensor graph at each cycle, maps the scalar to 64 features, and averages the sensors. node_series gives each sensor its 50-cycle window as the node feature, applies the same two GCN layers (50 to 64, then 64 to 64), and does not average sensors. The layout is chosen by STAGNN validation RMSE.",
+    "node_series cannot view 64 features as 50 time steps. A shared Linear(64, 50) restores a window per sensor, then time and sensors are transposed. That linear is not in the paper. The TCN then reads channels (sensors + 3 settings) instead of 64.",
+    "Temporal attention is a deviation from equations 8-9. Beta still sums to 1 over the 50 steps, but the weighted sequence is multiplied by 50 so uniform attention is the identity. Equation 9 alone would shrink features by about 1/50. Returned beta is still the probability vector.",
+    "Each TCN stage is one causal convolution, kernel 2, dropout 0.5. Dilations are 1 and 2. There is no residual block. The receptive field is 4 cycles, so the default readout does not use only the last step.",
+    "The three operating settings are min-max scaled on the fitting engines and concatenated before the temporal stack.",
+    "The training loss is mean squared error on RUL/125. Predictions are multiplied by 125 before RMSE and NASA. The paper does not name the loss or this scaling.",
+    "The default readout flattens every time step and channel into one linear layer. readout='last' keeps the old last-step head. The paper says fully connected layers and does not give their widths.",
+    "LeakyReLU in the spatial attention uses slope 0.2, the default in the GAT paper that equation 6 cites.",
+    "Validation RMSE is computed on every window of the held-out engines, with labels capped at 125, after rescaling predictions to cycles. Those engines run to failure, so the last cycle has RUL 0 and is not used as the selection target.",
+    "Preprocessing (sensors, KMeans, min-max, covariance) is fit once with seed 42. The ten trials reseed only the network and the batch order.",
+    "KMeans uses 1 cluster on FD001 and FD003 and 6 clusters on FD002 and FD004.",
+    "Test engines shorter than 50 cycles are zero-padded at the front in normalized units.",
+    "Sensors with training standard deviation below 0.01 are dropped by select_sensors. The paper lists 21 sensors.",
+    "Ablations reuse the lambda percentile, head count, and layout selected for STAGNN on that subset. TCN and ATCN do not use the graph layout.",
+    "Reported test metrics use the raw official RUL and, separately, that RUL clipped at 125. The paper does not say which of the two it prints."
+  ]
+}

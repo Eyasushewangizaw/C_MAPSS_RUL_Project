@@ -1,0 +1,12 @@
+01:16:49 STAGNN* official run started. Settings stay fixed. No ablation and no search.
+01:16:49 FD002: fit cluster min-max, KMeans, and covariance on 260 training engines. Test is not used in the fit.
+01:16:51 FD002: train windows 20577 stride 2, test engines 259, padded 24, sensors 20, lambda 0.009173, edges 47
+01:16:51 FD002: STAGNN* parameters 15805, seed 42, epochs 100
+01:16:55 FIRST EPOCH TIME: epoch 1/100 train MSE (y/125) 0.106526 (3.3s)
+01:32:07 STAGNN* official run started. Settings stay fixed. No ablation and no search.
+01:32:07 skip FD002; official score already saved
+01:32:07 FD004: fit cluster min-max, KMeans, and covariance on 249 training engines. Test is not used in the fit.
+01:32:09 FD004: train windows 24581 stride 2, test engines 248, padded 20, sensors 20, lambda 0.008835, edges 47
+01:32:09 FD004: STAGNN* parameters 15805, seed 42, epochs 100
+01:32:14 FIRST EPOCH TIME: epoch 1/100 train MSE (y/125) 0.097615 (3.8s)
+01:54:47 FD004 official test: raw RMSE 43.6556, clipped-target RMSE 30.2731, NASA 1677979.5

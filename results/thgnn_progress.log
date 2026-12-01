@@ -1,0 +1,24 @@
+03:32:24 FiLM identity check passed, max gap 2.384e-07
+03:32:24 FD002: fit min-max on the training split only
+03:32:25 FD002: train windows 33272, val windows 7747, test engines 259, padded 24
+03:32:25 FD002: parameters 10794 (paper Table 8 lists 10458)
+03:34:25 epoch 1/50 train MSE 0.0608 val RMSE 22.6516 (111.7s)
+03:34:25 FIRST EPOCH TIME: 111.7s
+03:44:17 epoch 5/50 train MSE 0.0296 val RMSE 21.5249 (144.2s)
+03:55:50 epoch 10/50 train MSE 0.0230 val RMSE 19.0620 (137.5s)
+04:07:23 epoch 15/50 train MSE 0.0209 val RMSE 19.0556 (126.3s)
+04:18:48 epoch 20/50 train MSE 0.0192 val RMSE 20.2899 (119.4s)
+04:25:06 early stop at epoch 23; best val RMSE 18.7325
+04:25:06 FD002 official test RMSE 48.9596, NASA 77723202.5
+04:25:07 FD004: fit min-max on the training split only
+04:25:07 FD004: train windows 39543, val windows 9505, test engines 248, padded 20
+04:25:07 FD004: parameters 10794 (paper Table 8 lists 10458)
+04:27:42 epoch 1/50 train MSE 0.0645 val RMSE 27.4192 (144.2s)
+04:27:42 FIRST EPOCH TIME: 144.2s
+04:37:59 epoch 5/50 train MSE 0.0328 val RMSE 25.1777 (143.1s)
+04:50:47 epoch 10/50 train MSE 0.0263 val RMSE 23.8335 (143.1s)
+05:03:34 epoch 15/50 train MSE 0.0233 val RMSE 24.0749 (135.5s)
+05:16:18 epoch 20/50 train MSE 0.0216 val RMSE 23.4677 (142.6s)
+05:28:45 epoch 25/50 train MSE 0.0200 val RMSE 25.7288 (136.2s)
+05:36:07 early stop at epoch 28; best val RMSE 23.3400
+05:36:07 FD004 official test RMSE 50.7481, NASA 217235078.3

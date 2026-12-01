@@ -1,0 +1,3 @@
+subset,model,alpha,feature_window,network_window,n_train_windows_matched,n_val_windows_matched,n_val_windows_30cycle,val_rmse_matched,val_rmse_all_30cycle,val_rmse_all30_model_on_matched,label_cap,test_scored
+FD001,XGBoost | regime_smooth,0.2,30,50,12641,3090,3490,11.287379018622717,10.696361324625638,11.095339840694397,125,False
+FD002,XGBoost | regime_smooth,0.2,30,50,33272,7747,8787,14.533128467722612,14.25336746756111,14.77187388000708,125,False

@@ -1,0 +1,2 @@
+subset,percentile,heads,lambda,edges,val_window_rmse,epochs
+FD001,75,1,,,,0
